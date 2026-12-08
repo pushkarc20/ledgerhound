@@ -17,7 +17,7 @@ A local-first, open-source **agentic** analyzer for bank-transaction CSVs. It no
 ## Roadmap
 
 - [x] Project setup
-- [ ] Synthetic data generator with planted cases and ground truth
+- [x] Synthetic data generator with planted cases and ground truth
 - [ ] Normalization and rule-based categorization
 - [ ] Detectors: subscriptions, duplicates, price increases, spikes
 - [ ] Detection evals (precision and recall) in CI
