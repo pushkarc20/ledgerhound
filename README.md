@@ -21,7 +21,7 @@ A local-first, open-source **agentic** analyzer for bank-transaction CSVs. It no
 - [x] Normalization and rule-based categorization
 - [x] Detectors: subscriptions, duplicates, price increases, spikes
 - [x] Detection evals (precision and recall) in CI
-- [ ] Tool layer: schemas, validation, redaction
+- [x] Tool layer: schemas, validation, redaction
 - [ ] Agent loop with human approval gate and trace logging
 - [ ] Local model backend (Ollama)
 - [ ] Trajectory and prompt-injection evals, model comparison
