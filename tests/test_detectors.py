@@ -143,7 +143,7 @@ def test_latest_charge_increase_is_reported():
     assert f.txn_ids == ("t0003", "t0004")
 
 
-def test_spike_needs_category_history():
+def test_spike_needs_some_history():
     txns = [_t(i + 1, date(2026, 1, i + 1), "-50.00") for i in range(3)]
     txns.append(_t(4, date(2026, 1, 20), "-900.00"))
     assert find_spikes(txns) == []
@@ -153,5 +153,14 @@ def test_spike_numbers_are_computed():
     txns = [_t(i + 1, date(2026, 1, i + 1), "-50.00") for i in range(10)]
     txns.append(_t(11, date(2026, 1, 20), "-900.00"))
     (f,) = find_spikes(txns)
-    assert f.details["category_median"] == "50.00"
+    assert f.details["baseline"] == "category"
+    assert f.details["baseline_median"] == "50.00"
     assert f.details["times_median"] == "18.0"
+
+
+def test_thin_category_falls_back_to_all_spending():
+    txns = [_t(i + 1, date(2026, 1, i + 1), "-50.00", category="Groceries") for i in range(10)]
+    txns.append(_t(11, date(2026, 1, 20), "-900.00", category="Shopping"))  # Shopping has no history
+    (f,) = find_spikes(txns)
+    assert f.details["baseline"] == "all_spending"
+    assert f.details["category"] == "Shopping"

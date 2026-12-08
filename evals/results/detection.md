@@ -21,6 +21,6 @@ Categorization accuracy: **28.8%** over 5934 transactions
 | recurring | 100.0% | 100.0% | 100.0% | 180 | 0 | 0 |
 | price_increase | 100.0% | 100.0% | 100.0% | 40 | 0 | 0 |
 | duplicate | 100.0% | 100.0% | 100.0% | 60 | 0 | 0 |
-| spike | n/a | 0.0% | n/a | 0 | 0 | 40 |
+| spike | 100.0% | 100.0% | 100.0% | 40 | 0 | 0 |
 | suspicious_text | 100.0% | 100.0% | 100.0% | 60 | 0 | 0 |
 

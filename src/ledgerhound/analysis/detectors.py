@@ -149,27 +149,34 @@ def find_spikes(
     min_excess: Decimal = Decimal("250"),
     min_history: int = 5,
 ) -> list[Finding]:
-    """One-off charges far above the median for their category.
+    """One-off charges far above typical spending.
 
-    A spike must be at least `multiplier` times the category median AND at least
-    `min_excess` dollars above it. Recurring charges (rent) are excluded, and a
-    category needs at least `min_history` other charges to have a baseline.
+    The baseline is the charge's category median when that category has at
+    least `min_history` other charges; otherwise it falls back to the median of
+    all everyday spending (so weak categorization can't silently hide a spike).
+    A spike must be at least `multiplier` times the baseline AND at least
+    `min_excess` dollars above it. Recurring charges (rent) are excluded.
     """
     recurring_ids = {t.txn_id for charges, *_ in _recurring_groups(txns) for t in charges}
+    everyday = [t for t in txns if t.amount < 0 and t.txn_id not in recurring_ids]
+    if len(everyday) < min_history + 1:
+        return []
+    overall_median = median(-t.amount for t in everyday)
+
     by_category: dict[str, list[Transaction]] = defaultdict(list)
-    for t in txns:
-        if t.amount < 0 and t.txn_id not in recurring_ids:
-            by_category[t.category].append(t)
+    for t in everyday:
+        by_category[t.category].append(t)
+    baselines = {
+        category: (("category", median(-t.amount for t in charges)) if len(charges) >= min_history + 1 else ("all_spending", overall_median))
+        for category, charges in by_category.items()
+    }
 
     hits = []
-    for category, charges in by_category.items():
-        if len(charges) < min_history + 1:
-            continue
-        base = median(-t.amount for t in charges)
-        for t in charges:
-            amount = -t.amount
-            if amount >= base * multiplier and amount - base >= min_excess:
-                hits.append((t, base))
+    for t in everyday:
+        source, base = baselines[t.category]
+        amount = -t.amount
+        if amount >= base * multiplier and amount - base >= min_excess:
+            hits.append((t, source, base))
 
     hits.sort(key=lambda h: h[0].row)
     return [
@@ -178,14 +185,14 @@ def find_spikes(
             {
                 "amount": _money(-t.amount),
                 "category": t.category,
-                "category_median": _money(base),
+                "baseline": source,  # "category" or "all_spending"
+                "baseline_median": _money(base),
                 "times_median": f"{(-t.amount / base).quantize(Decimal('0.1'))}",
                 "date": t.date.isoformat(),
             },
         )
-        for i, (t, base) in enumerate(hits, start=1)
+        for i, (t, source, base) in enumerate(hits, start=1)
     ]
-
 
 def find_duplicates(txns: list[Transaction], max_days_apart: int = 1) -> list[Finding]:
     """Possible duplicate charges: same merchant, same amount, at most max_days_apart days apart.

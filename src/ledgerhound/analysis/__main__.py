@@ -18,8 +18,8 @@ def _summary(f) -> str:
     if f.kind == "duplicate":
         return f"${d['amount']} charged twice, {d['days_apart']} day(s) apart"
     if f.kind == "spike":
-        return f"${d['amount']} in {d['category']}, {d['times_median']}x the category median (${d['category_median']})"
-    return d.get("note", "")
+        scope = f"{d['category']} median" if d["baseline"] == "category" else "median of all everyday spending"
+    return f"${d['amount']} in {d['category']}, {d['times_median']}x the {scope} (${d['baseline_median']})"    return d.get("note", "")
 
 
 def main(argv: list[str] | None = None) -> None:

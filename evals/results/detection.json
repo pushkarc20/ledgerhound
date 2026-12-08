@@ -97,12 +97,12 @@
           "f1": 1.0
         },
         "spike": {
-          "tp": 0,
+          "tp": 40,
           "fp": 0,
-          "fn": 40,
-          "precision": null,
-          "recall": 0.0,
-          "f1": null
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
         },
         "suspicious_text": {
           "tp": 60,
