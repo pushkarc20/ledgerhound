@@ -68,3 +68,9 @@ def test_local_mode_only_talks_to_this_machine():
     assert is_local_host("localhost:11434")
     assert not is_local_host("http://192.168.1.50:11434")
     assert not is_local_host("https://ollama.example.com")
+
+
+def test_leaked_reasoning_is_stripped(ctx):
+    fake = FakeOllama([_reply(content="Let me think... the total is 999.\n</think>\n\nFound dup-001. Analysis only, not financial advice.")])
+    result = run_agent(ctx, "duplicates?", OllamaBackend("qwen3:4b-instruct", client=fake))
+    assert result.answer == "Found dup-001. Analysis only, not financial advice."

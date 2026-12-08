@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from dataclasses import dataclass, field
 from time import perf_counter
 from typing import Any
@@ -62,6 +63,15 @@ class AnthropicBackend:
             raw_content=resp.content,
         )
 
+_THINK_BLOCK = re.compile(r"<think>.*?</think>\s*", re.DOTALL)
+
+
+def strip_thinking(text: str) -> str:
+    """Remove model reasoning that leaks into the answer: full <think> blocks, or everything before a stray </think>."""
+    text = _THINK_BLOCK.sub("", text)
+    if "</think>" in text:
+        text = text.split("</think>")[-1]
+    return text.strip()
 
 def is_local_host(host: str) -> bool:
     """True only if the Ollama host is this machine. Local mode must never send data elsewhere."""
@@ -138,7 +148,7 @@ class OllamaBackend:
                 except json.JSONDecodeError:
                     pass  # left as a string: the tool layer rejects it with a clear error
             calls.append(ToolCall(f"call_{self._n:03d}", tc.function.name, args))
-        text = resp.message.content or ""
+        text = strip_thinking(resp.message.content or "")
         raw = ([{"type": "text", "text": text}] if text else []) + [
             {"type": "tool_use", "id": c.id, "name": c.name, "input": c.input} for c in calls
         ]

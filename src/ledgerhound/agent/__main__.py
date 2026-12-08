@@ -79,7 +79,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("csv", type=Path)
     parser.add_argument("question")
     parser.add_argument("--mode", choices=["local", "cloud"], default=os.environ.get("LEDGERHOUND_MODE", "cloud"))
-    parser.add_argument("--model", default=None, help="defaults: cloud claude-haiku-5-5, local qwen3:4b (or LEDGERHOUND_*_MODEL)")
+    parser.add_argument("--model", default=None, help="defaults: cloud claude-haiku-5-5, local qwen3:4b-instruct (or LEDGERHOUND_*_MODEL)")
     parser.add_argument("--max-steps", type=int, default=8)
     parser.add_argument("--no-trace", action="store_true", help="do not write a trace file")
     parser.add_argument("--allow-remote-ollama", action="store_true", help="permit an OLLAMA_HOST that is not this machine")
@@ -87,7 +87,7 @@ def main(argv: list[str] | None = None) -> None:
 
     model = args.model or (
         os.environ.get("LEDGERHOUND_CLOUD_MODEL", "claude-haiku-5-5") if args.mode == "cloud"
-        else os.environ.get("LEDGERHOUND_LOCAL_MODEL", "qwen3:4b")
+        else os.environ.get("LEDGERHOUND_LOCAL_MODEL", "qwen3:4b-instruct")
     )
     ctx = AnalysisContext.from_csv(args.csv)
     backend = _build_backend(args.mode, model, args.allow_remote_ollama)
