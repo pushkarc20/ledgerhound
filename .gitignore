@@ -1,0 +1,33 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- Secrets: never commit ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Real or personal data: never commit (this project is synthetic-only) ---
+data/private/
+uploads/
+*.real.csv
+
+# --- Run outputs (traces, local eval runs) ---
+runs/
+evals/results/raw/
+
+# --- OS / editor ---
+.DS_Store
+.idea/
+.vscode/
