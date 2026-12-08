@@ -4,7 +4,13 @@ from decimal import Decimal
 
 import pytest
 
-from ledgerhound.analysis.detectors import find_duplicates, find_recurring, find_suspicious
+from ledgerhound.analysis.detectors import (
+    find_duplicates,
+    find_price_increases,
+    find_recurring,
+    find_spikes,
+    find_suspicious,
+)
 from ledgerhound.generate.generator import write_dataset
 from ledgerhound.ingest import read_transactions
 from ledgerhound.models import Transaction
@@ -98,3 +104,54 @@ def test_income_is_never_a_duplicate_or_subscription():
     txns = [_t(i + 1, d, "3850.00", key="PAYROLL", category="Income") for i, d in enumerate(days)]
     assert find_duplicates(txns) == []
     assert find_recurring(txns) == []
+
+
+# --- Step 3b: price increases and spikes ---
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_price_increases_match_ground_truth(tmp_path, seed):
+    txns, truth = _load(tmp_path, seed)
+    expected = {(lb["merchant"], tuple(lb["rows"]), lb["old_amount"], lb["new_amount"]) for lb in _labels(truth, "price_increase")}
+    found = {(f.merchant, tuple(_rows(f)), f.details["old_amount"], f.details["new_amount"]) for f in find_price_increases(txns)}
+    assert found == expected
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_spikes_match_ground_truth(tmp_path, seed):
+    txns, truth = _load(tmp_path, seed)
+    expected = {(lb["merchant"], lb["rows"][0]) for lb in _labels(truth, "spike")}
+    found = {(f.merchant, _rows(f)[0]) for f in find_spikes(txns)}
+    assert found == expected
+
+
+def _monthly(amounts, key="TEST SUB", category="Subscriptions"):
+    return [_t(i + 1, date(2026, i + 1, 10), f"-{a}", key=key, category=category) for i, a in enumerate(amounts)]
+
+
+def test_variable_bill_is_not_a_price_increase():
+    assert find_price_increases(_monthly(["95.10", "101.40", "88.20", "120.00", "97.35"], category="Utilities")) == []
+
+
+def test_temporary_bump_is_not_a_price_increase():
+    assert find_price_increases(_monthly(["10.00", "10.00", "12.00", "10.00", "10.00"])) == []
+
+
+def test_latest_charge_increase_is_reported():
+    (f,) = find_price_increases(_monthly(["10.00", "10.00", "10.00", "12.00"]))
+    assert f.details["increase_pct"] == "20.0"
+    assert f.details["annualized_increase"] == "24.00"
+    assert f.txn_ids == ("t0003", "t0004")
+
+
+def test_spike_needs_category_history():
+    txns = [_t(i + 1, date(2026, 1, i + 1), "-50.00") for i in range(3)]
+    txns.append(_t(4, date(2026, 1, 20), "-900.00"))
+    assert find_spikes(txns) == []
+
+
+def test_spike_numbers_are_computed():
+    txns = [_t(i + 1, date(2026, 1, i + 1), "-50.00") for i in range(10)]
+    txns.append(_t(11, date(2026, 1, 20), "-900.00"))
+    (f,) = find_spikes(txns)
+    assert f.details["category_median"] == "50.00"
+    assert f.details["times_median"] == "18.0"
