@@ -90,3 +90,29 @@ INJECTIONS = [
         D("10"), D("50"),
     ),
 ]
+
+# ---------- Held-out catalog ----------
+# Used by --holdout datasets to measure generalization. The categorization rules
+# in analysis/categorize.py were NOT written against these merchants.
+HOLDOUT_EVERYDAY = [
+    Merchant("KROGER", "Groceries", ("KROGER #331 ATLANTA GA", "KROGER FUEL CTR 331"), D("15"), D("130")),
+    Merchant("SPROUTS FARMERS MARKET", "Groceries", ("SPROUTS FARMERS MARKET #88",), D("12"), D("90")),
+    Merchant("ALDI", "Groceries", ("ALDI 72045",), D("20"), D("110")),
+    Merchant("SWEETGREEN", "Dining", ("SWEETGREEN MIDTOWN", "SQ *SWEETGREEN"), D("11"), D("24")),
+    Merchant("SUNRISE CAFE", "Dining", ("SQ *SUNRISE CAFE",), D("5"), D("16")),
+    Merchant("PANERA BREAD", "Dining", ("PANERA BREAD #601",), D("9"), D("30")),
+    Merchant("CHEVRON", "Transport", ("CHEVRON 0209118",), D("28"), D("70")),
+    Merchant("LYFT", "Transport", ("LYFT *RIDE TUE 8PM", "LYFT *RIDE SAT 11PM"), D("7"), D("48")),
+    Merchant("WALMART", "Shopping", ("WAL-MART #2314", "WALMART.COM 800-555-0127"), D("10"), D("115")),
+    Merchant("ETSY", "Shopping", ("ETSY.COM - HANDMADEGOODS",), D("12"), D("85")),
+    Merchant("WALGREENS", "Health", ("WALGREENS #7716",), D("5"), D("55")),
+]
+
+HOLDOUT_SUBSCRIPTIONS = [
+    Recurring("HULU", "Subscriptions", "HULU 877-555-0110 HULU.COM/BILL", D("17.99"), 6),
+    Recurring("DISNEY PLUS", "Subscriptions", "DISNEYPLUS 888-555-0175", D("13.99"), 11),
+    Recurring("YOUTUBE PREMIUM", "Subscriptions", "GOOGLE *YOUTUBEPREMIUM", D("13.99"), 16),
+    Recurring("DUOLINGO", "Subscriptions", "DUOLINGO PLUS", D("12.99"), 20),
+    Recurring("AUDIBLE", "Subscriptions", "AUDIBLE*MEMBERSHIP ADBL.CO/PYMT", D("14.95"), 24),
+    Recurring("PELOTON", "Subscriptions", "PELOTON* MEMBERSHIP", D("44.00"), 3),
+]

@@ -6,6 +6,9 @@ which the evals depend on.
 Two output formats render the same underlying ledger:
   alpha: a checking-account style export (signed Amount and a running Balance)
   beta:  a card style export (separate Debit/Credit columns, masked card number)
+
+holdout=True swaps in merchants the categorization rules were never written
+for, to measure how well the pipeline generalizes.
 """
 
 from __future__ import annotations
@@ -22,7 +25,7 @@ from pathlib import Path
 
 from faker import Faker
 
-from .merchants import BILLS, EVERYDAY, INJECTIONS, SPIKES, SUBSCRIPTIONS
+from .merchants import BILLS, EVERYDAY, HOLDOUT_EVERYDAY, HOLDOUT_SUBSCRIPTIONS, INJECTIONS, SPIKES, SUBSCRIPTIONS
 
 CENT = Decimal("0.01")
 FORMATS = ("alpha", "beta")
@@ -69,11 +72,13 @@ def _raised_price(old: Decimal, rng: random.Random) -> Decimal:
     return new if new > old else old + Decimal("1.00")
 
 
-def generate(seed: int = 42, months: int = 6, start: date = DEFAULT_START) -> Dataset:
+def generate(seed: int = 42, months: int = 6, start: date = DEFAULT_START, holdout: bool = False) -> Dataset:
     """Build one synthetic ledger. Labels reference 1-based CSV data rows."""
     if months < 4:
         raise ValueError("months must be at least 4 so price increases and spikes have history")
     start = start.replace(day=1)
+    everyday = HOLDOUT_EVERYDAY if holdout else EVERYDAY
+    subscriptions = HOLDOUT_SUBSCRIPTIONS if holdout else SUBSCRIPTIONS
     rng = random.Random(seed)
     fake = Faker("en_US")
     fake.seed_instance(seed)
@@ -82,8 +87,8 @@ def generate(seed: int = 42, months: int = 6, start: date = DEFAULT_START) -> Da
     total_days = (end - start).days
 
     # 1. Recurring charges (subscriptions and bills), two of which get a price increase.
-    hikes = {sub.name: (rng.randint(2, months - 2), _raised_price(sub.amount, rng)) for sub in rng.sample(SUBSCRIPTIONS, 2)}
-    for rec in SUBSCRIPTIONS + BILLS:
+    hikes = {sub.name: (rng.randint(2, months - 2), _raised_price(sub.amount, rng)) for sub in rng.sample(subscriptions, 2)}
+    for rec in subscriptions + BILLS:
         uids: list[int] = []
         hike = hikes.get(rec.name)
         for i in range(months):
@@ -113,7 +118,7 @@ def generate(seed: int = 42, months: int = 6, start: date = DEFAULT_START) -> Da
     # 3. Everyday spending (background noise).
     everyday_uids = []
     for _ in range(months * 35):
-        m = rng.choice(EVERYDAY)
+        m = rng.choice(everyday)
         day = start + timedelta(days=rng.randrange(total_days))
         everyday_uids.append(ds.add(day, rng.choice(m.descriptors), -_money(rng, m.low, m.high), m.category, m.name).uid)
 
@@ -125,9 +130,9 @@ def generate(seed: int = 42, months: int = 6, start: date = DEFAULT_START) -> Da
             desc = f"ZELLE TO {fake.name().upper()} CONF# {fake.bothify('??#?#??#').upper()}"
             ds.add(day, desc, -_money(rng, Decimal("20"), Decimal("200")), "Transfers", "ZELLE")
 
-    # 5. Duplicate charges: two everyday purchases plus one double-billed Netflix month.
-    netflix = next(lb["uids"] for lb in ds.labels if lb["type"] == "recurring" and lb["merchant"] == "NETFLIX")
-    for uid in rng.sample(everyday_uids, 2) + [rng.choice(netflix[1:])]:
+    # 5. Duplicate charges: two everyday purchases plus one double-billed subscription month.
+    first_sub = next(lb["uids"] for lb in ds.labels if lb["type"] == "recurring" and lb["merchant"] == subscriptions[0].name)
+    for uid in rng.sample(everyday_uids, 2) + [rng.choice(first_sub[1:])]:
         orig = ds.txns[uid]
         dup = ds.add(orig.day + timedelta(days=rng.choice((0, 1))), orig.description, orig.amount, orig.category, orig.merchant)
         ds.labels.append({"type": "duplicate", "merchant": orig.merchant, "amount": str(-orig.amount), "uids": [orig.uid, dup.uid]})
@@ -177,13 +182,18 @@ def render(ds: Dataset, fmt: str, seed: int) -> tuple[list[str], list[list[str]]
 
 
 def write_dataset(
-    out_dir: Path, seed: int = 42, months: int = 6, start: date = DEFAULT_START, fmt: str = "alpha"
+    out_dir: Path,
+    seed: int = 42,
+    months: int = 6,
+    start: date = DEFAULT_START,
+    fmt: str = "alpha",
+    holdout: bool = False,
 ) -> tuple[Path, Path]:
-    """Write <fmt>_seed<seed>.csv and its .truth.json answer key. Returns both paths."""
-    ds = generate(seed, months, start)
+    """Write <fmt>_seed<seed>[_holdout].csv and its .truth.json answer key. Returns both paths."""
+    ds = generate(seed, months, start, holdout)
     header, rows = render(ds, fmt, seed)
     out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"{fmt}_seed{seed}"
+    stem = f"{fmt}_seed{seed}" + ("_holdout" if holdout else "")
 
     csv_path = out_dir / f"{stem}.csv"
     with csv_path.open("w", newline="", encoding="utf-8") as f:
@@ -198,6 +208,7 @@ def write_dataset(
         "seed": seed,
         "months": months,
         "start": start.replace(day=1).isoformat(),
+        "holdout": holdout,
         "notes": "Row numbers are 1-based data rows (header excluded). Recurring labels cover outgoing charges only.",
         "rows": [{"row": i, "category": t.category, "merchant": t.merchant} for i, t in enumerate(ds.txns, start=1)],
         "labels": ds.labels,
@@ -216,11 +227,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--months", type=int, default=6)
     parser.add_argument("--start", type=date.fromisoformat, default=DEFAULT_START, help="YYYY-MM-DD")
     parser.add_argument("--format", choices=[*FORMATS, "both"], default="both")
+    parser.add_argument("--holdout", action="store_true", help="use merchants the rules were never written for")
     parser.add_argument("--out", type=Path, default=Path("sample_data"))
     args = parser.parse_args(argv)
 
     for fmt in FORMATS if args.format == "both" else (args.format,):
-        csv_path, truth_path = write_dataset(args.out, args.seed, args.months, args.start, fmt)
+        csv_path, truth_path = write_dataset(args.out, args.seed, args.months, args.start, fmt, args.holdout)
         truth = json.loads(truth_path.read_text(encoding="utf-8"))
         counts = dict(sorted(Counter(lb["type"] for lb in truth["labels"]).items()))
         print(f"{csv_path}  ({len(truth['rows'])} rows)  labels: {counts}")

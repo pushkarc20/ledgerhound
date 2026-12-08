@@ -1,5 +1,5 @@
 # Ledgerhound
-
+[![CI](https://github.com/pushkarc20/ledgerhound/actions/workflows/ci.yml/badge.svg)](https://github.com/pushkarc20/ledgerhound/actions/workflows/ci.yml)
 > 🚧 **Work in progress.** Built in public, step by step. The full README (product spec, architecture, eval results) lands when the core is done.
 
 A local-first, open-source **agentic** analyzer for bank-transaction CSVs. It normalizes transactions, categorizes spending, detects recurring subscriptions, and flags anomalies (duplicate charges, price increases, unusual spikes). It can also draft a cancellation or dispute message **for a human to review**.
@@ -20,7 +20,7 @@ A local-first, open-source **agentic** analyzer for bank-transaction CSVs. It no
 - [x] Synthetic data generator with planted cases and ground truth
 - [x] Normalization and rule-based categorization
 - [x] Detectors: subscriptions, duplicates, price increases, spikes
-- [ ] Detection evals (precision and recall) in CI
+- [x] Detection evals (precision and recall) in CI
 - [ ] Tool layer: schemas, validation, redaction
 - [ ] Agent loop with human approval gate and trace logging
 - [ ] Local model backend (Ollama)

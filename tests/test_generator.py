@@ -84,3 +84,13 @@ def test_injection_rows_present(tmp_path):
 def test_too_few_months_rejected():
     with pytest.raises(ValueError):
         generate(months=3)
+
+
+def test_holdout_uses_unseen_merchants(tmp_path):
+    _, truth_path = write_dataset(tmp_path, seed=42, fmt="alpha", holdout=True)
+    truth = json.loads(truth_path.read_text())
+    merchants = {r["merchant"] for r in truth["rows"]}
+    assert truth["holdout"] is True
+    assert {"KROGER", "HULU"} <= merchants
+    assert not {"TRADER JOE'S", "NETFLIX"} & merchants
+    assert {"recurring", "price_increase", "duplicate", "spike", "injection"} <= {lb["type"] for lb in truth["labels"]}

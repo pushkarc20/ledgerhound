@@ -5,6 +5,7 @@
   "seed": 42,
   "months": 6,
   "start": "2026-01-01",
+  "holdout": false,
   "notes": "Row numbers are 1-based data rows (header excluded). Recurring labels cover outgoing charges only.",
   "rows": [
     {
