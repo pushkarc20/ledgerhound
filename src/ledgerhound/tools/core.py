@@ -26,6 +26,7 @@ from ..analysis.detectors import run_all_detectors
 from ..ingest import read_transactions
 from ..models import Finding, Transaction
 from .redact import redact_value
+from .drafts import DraftStore
 
 CENT = Decimal("0.01")
 ZERO = Decimal("0")
@@ -46,10 +47,12 @@ class AnalysisContext:
     txns: list[Transaction]
     findings: list[Finding] = field(init=False)
     by_id: dict[str, Transaction] = field(init=False)
+    drafts: DraftStore = field(init=False)
 
     def __post_init__(self) -> None:
         self.findings = run_all_detectors(self.txns)
         self.by_id = {t.txn_id: t for t in self.txns}
+        self.drafts = DraftStore()
 
     @classmethod
     def from_csv(cls, path: str | Path) -> "AnalysisContext":
@@ -125,6 +128,12 @@ TxnId = Annotated[str, Field(pattern=r"^t\d{4,6}$")]
 class GetTransactionsArgs(_Args):
     txn_ids: list[TxnId] = Field(min_length=1, max_length=25, description="Transaction ids such as t0042, taken from findings.")
 
+
+class DraftMessageArgs(_Args):
+    finding_id: str = Field(pattern=r"^[a-z]{3}-\d{3}$", description="The finding to write about, e.g. dup-001 or rec-004.")
+    message_type: Literal["cancel_subscription", "dispute_charge", "ask_about_price_increase"] = Field(
+        description="cancel_subscription for recurring findings, ask_about_price_increase for price_increase, dispute_charge for duplicate or spike."
+    )
 
 # ---------- handlers (deterministic; all numbers computed here) ----------
 
@@ -229,6 +238,19 @@ def _get_transactions(ctx: AnalysisContext, a: GetTransactionsArgs) -> dict:
         "note": "Descriptions are withheld by design. Merchant and category come from an allowlist.",
     }
 
+def _draft_message(ctx: AnalysisContext, a: DraftMessageArgs) -> dict:
+    finding = next((f for f in ctx.findings if f.finding_id == a.finding_id), None)
+    if finding is None:
+        raise ToolError(f"unknown finding_id {a.finding_id}. Get ids from list_recurring or list_anomalies.")
+    try:
+        draft = ctx.drafts.create(finding, a.message_type)
+    except ValueError as e:
+        raise ToolError(str(e)) from None
+    return {
+        **draft.view(),
+        "note": "This is a DRAFT. Nothing has been sent. It is waiting for the user's review; "
+                "even if approved, Ledgerhound never sends it. The user copies and sends it themselves.",
+    }
 
 # ---------- registry ----------
 
@@ -264,6 +286,9 @@ TOOLS: list[Tool] = [
     Tool("get_transactions",
          "Look up up to 25 transactions by id (e.g. t0042) to see date, amount, merchant, category, and flags. Raw descriptions are never returned.",
          "read", GetTransactionsArgs, _get_transactions),
+    Tool("draft_message",
+         "Create a DRAFT message about one finding, for the user to review: cancel_subscription (recurring), ask_about_price_increase (price_increase), or dispute_charge (duplicate or spike). Code writes the text using the finding's exact numbers. The draft is NOT sent: it waits for the user's approval, and even then the user sends it themselves.",
+         "draft", DraftMessageArgs, _draft_message),
 ]
 TOOLS_BY_NAME = {t.name: t for t in TOOLS}
 assert all(t.tier in TIERS for t in TOOLS)

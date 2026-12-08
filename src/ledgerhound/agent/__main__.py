@@ -18,6 +18,27 @@ EGRESS_NOTICE = (
 )
 
 
+def review_drafts(ctx: AnalysisContext, tracer: Tracer) -> None:
+    """The human approval gate. Runs in the user's terminal; the model cannot reach it."""
+    pending = ctx.drafts.pending()
+    if not pending:
+        return
+    print(f"\n=== {len(pending)} draft(s) awaiting your review. Nothing has been sent. ===", file=sys.stderr)
+    for d in pending:
+        print(f"\n[{d.draft_id}] {d.message_type} (about {d.finding_id})\nTo: {d.to}\nSubject: {d.subject}\n\n{d.body}\n")
+        if not sys.stdin.isatty():
+            print("(not an interactive terminal: left as pending_review)", file=sys.stderr)
+            continue
+        choice = input(f"Approve {d.draft_id} for copying? [y/N] ").strip().lower()
+        decision = "approved_for_copy" if choice in ("y", "yes") else "rejected"
+        ctx.drafts.decide(d.draft_id, decision, decided_by="human:cli")
+        tracer.event("gate_decision", draft_id=d.draft_id, finding_id=d.finding_id, message_type=d.message_type, decision=decision)
+        if decision == "approved_for_copy":
+            print("Approved for copying. Ledgerhound never sends messages: copy the text above and send it yourself if you choose.", file=sys.stderr)
+        else:
+            print("Rejected. Nothing was sent.", file=sys.stderr)
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m ledgerhound.agent", description="Ask the Ledgerhound agent about a CSV. Analysis only, not financial advice.")
     parser.add_argument("csv", type=Path)
@@ -49,9 +70,11 @@ def main(argv: list[str] | None = None) -> None:
     print(
         f"---\nmodel {args.model} | steps {result.steps} | stop {result.stop_reason} | tools: {tools_used}\n"
         f"tokens in {result.input_tokens} / out {result.output_tokens} | est. cost {cost} | {result.latency_ms} ms\n"
+        f"{result.policy.summary()}\n"
         f"trace: {result.trace_path or 'off'}",
         file=sys.stderr,
     )
+    review_drafts(ctx, tracer)
 
 
 if __name__ == "__main__":

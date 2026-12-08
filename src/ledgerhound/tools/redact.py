@@ -26,7 +26,7 @@ _PATTERNS = [
     (re.compile(r"X{2,}[-\s]?X{2,}[-\s]?X{2,}[-\s]?\d{4}", re.IGNORECASE), "[CARD]"),
     (re.compile(r"\b(?:\d[ -]?){12,19}\b"), "[CARD]"),
     (re.compile(r"\b\d{3}[-.\s]\d{3}[-.\s]\d{4}\b"), "[PHONE]"),
-    (re.compile(r"\d{4,}"), "[NUM]"),
+    (re.compile(r"\d{6,}"), "[NUM]"),  # account/reference numbers; leaves years and amounts intact
 ]
 
 

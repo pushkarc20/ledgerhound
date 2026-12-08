@@ -10,6 +10,7 @@ from typing import Any
 
 from ..tools import AnalysisContext, call_tool, definitions
 from ..tools.core import _safe_name
+from .policy import PolicyReport, check_answer
 from .pricing import cost_usd
 from .prompts import SYSTEM_PROMPT
 from .trace import Tracer
@@ -26,6 +27,7 @@ class AgentResult:
     cost_usd: Decimal | None = None
     latency_ms: int = 0
     trace_path: str | None = None
+    policy: PolicyReport | None = None
 
 
 def _finding_ids(obj: Any) -> list[str]:
@@ -46,6 +48,7 @@ def run_agent(ctx: AnalysisContext, question: str, backend: Any, max_steps: int 
     tracer = tracer or Tracer(None)
     tools = definitions()
     messages: list[dict] = [{"role": "user", "content": question}]
+    evidence: list[str] = []  # successful tool results, for the numeric grounding check
     result = AgentResult(answer="", stop_reason="max_steps", steps=0, trace_path=str(tracer.path) if tracer.path else None)
     total_cost: Decimal | None = Decimal(0)
     started = perf_counter()
@@ -88,13 +91,21 @@ def run_agent(ctx: AnalysisContext, question: str, backend: Any, max_steps: int 
                 result_chars=len(r.to_json()), latency_ms=round((perf_counter() - t0) * 1000),
             )
             result.tool_calls.append({"step": step, "tool": r.tool, "ok": r.ok, "error_code": error_code})
+            if r.ok:
+                evidence.append(r.to_json())
             tool_results.append({"type": "tool_result", "tool_use_id": call.id, "content": r.to_json(), "is_error": not r.ok})
         messages.append({"role": "user", "content": tool_results})
     else:
-        result.answer = f"I stopped after {max_steps} steps without a final answer. Try a narrower question."
+        result.answer = f"I stopped after {max_steps} steps without a final answer. Try a narrower question. Analysis only, not financial advice."
 
     result.cost_usd = total_cost
     result.latency_ms = round((perf_counter() - started) * 1000)
+    result.policy = check_answer(result.answer, evidence, question)
+    tracer.event(
+        "policy_check", passed=result.policy.passed, numbers_checked=result.policy.numbers_checked,
+        ungrounded_count=len(result.policy.ungrounded_numbers), advice_flags=len(result.policy.advice_phrases),
+        action_claims=len(result.policy.action_claims), has_disclaimer=result.policy.has_disclaimer,
+    )
     tracer.event(
         "run_end", stop_reason=result.stop_reason, steps=result.steps, tool_calls=len(result.tool_calls),
         input_tokens=result.input_tokens, output_tokens=result.output_tokens,
