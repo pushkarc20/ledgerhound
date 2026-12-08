@@ -137,3 +137,10 @@ def test_redact_keeps_structured_values_exact():
     data = {"amount": "-2450.00", "date": "2026-01-05", "month": "2026-01", "id": "t0001",
             "fid": "rec-001", "pct": "16.1", "count": 12345, "note": "REF 123456"}
     assert redact_value(data) == {**data, "note": "REF [NUM]"}
+
+
+def test_anomaly_totals_are_computed_in_code(sample):
+    _, ctx = sample
+    data = _ok(ctx, "list_anomalies", {"kind": "price_increase"})
+    expected = sum(Decimal(f["details"]["annualized_increase"]) for f in data["anomalies"])
+    assert Decimal(data["totals"]["price_increase_annualized_total"]) == expected

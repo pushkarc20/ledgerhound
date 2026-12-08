@@ -64,7 +64,7 @@ def run_agent(ctx: AnalysisContext, question: str, backend: Any, max_steps: int 
         result.steps = step
         result.input_tokens += turn.input_tokens
         result.output_tokens += turn.output_tokens
-        call_cost = cost_usd(backend.model, turn.input_tokens, turn.output_tokens)
+        call_cost = Decimal(0) if getattr(backend, "local", False) else cost_usd(backend.model, turn.input_tokens, turn.output_tokens)
         total_cost = None if (total_cost is None or call_cost is None) else total_cost + call_cost
         tracer.event(
             "model_call", step=step, stop_reason=turn.stop_reason, latency_ms=turn.latency_ms,

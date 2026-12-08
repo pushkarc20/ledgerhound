@@ -1,16 +1,21 @@
 """Model backends behind one small interface, so the loop never depends on a vendor SDK.
 
 - AnthropicBackend: Claude via the Anthropic API (cloud mode).
+- OllamaBackend: a local open model via Ollama (local mode; nothing leaves the machine).
 - ScriptedBackend: a fake model that replays scripted turns, for deterministic tests and CI.
-- Step 7 adds an Ollama backend (local mode) with the same interface.
+
+The loop keeps conversation history in one neutral shape (text / tool_use /
+tool_result blocks). Each backend translates it to its provider's format.
 """
 
 from __future__ import annotations
 
 import copy
+import json
 from dataclasses import dataclass, field
 from time import perf_counter
 from typing import Any
+from urllib.parse import urlparse
 
 
 @dataclass(frozen=True)
@@ -33,6 +38,7 @@ class ModelTurn:
 
 class AnthropicBackend:
     name = "anthropic"
+    local = False
 
     def __init__(self, model: str, max_tokens: int = 2048, client: Any = None) -> None:
         import anthropic
@@ -57,6 +63,103 @@ class AnthropicBackend:
         )
 
 
+def is_local_host(host: str) -> bool:
+    """True only if the Ollama host is this machine. Local mode must never send data elsewhere."""
+    url = host if "://" in host else f"http://{host}"
+    return (urlparse(url).hostname or "") in {"localhost", "127.0.0.1", "::1"}
+
+
+class OllamaBackend:
+    name = "ollama"
+    local = True  # no per-token cost; nothing leaves the machine
+
+    def __init__(self, model: str, host: str = "http://localhost:11434", num_ctx: int = 8192,
+                 keep_alive: str = "60s", client: Any = None) -> None:
+        self.model = model
+        self.num_ctx = num_ctx  # too small and the conversation is silently truncated
+        self.keep_alive = keep_alive  # stay loaded between agent steps, not for the default 5 minutes
+        if client is None:
+            import ollama
+
+            client = ollama.Client(host=host)
+        self.client = client
+        self._n = 0
+
+    @staticmethod
+    def _tools(tools: list[dict]) -> list[dict]:
+        return [
+            {"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["input_schema"]}}
+            for t in tools
+        ]
+
+    @staticmethod
+    def _messages(system: str, messages: list[dict]) -> list[dict]:
+        """Neutral history -> Ollama chat messages."""
+        out: list[dict] = [{"role": "system", "content": system}]
+        tool_names: dict[str, str] = {}
+        for m in messages:
+            content = m["content"]
+            if isinstance(content, str):
+                out.append({"role": m["role"], "content": content})
+            elif m["role"] == "assistant":
+                calls = [b for b in content if b["type"] == "tool_use"]
+                for b in calls:
+                    tool_names[b["id"]] = b["name"]
+                msg: dict = {"role": "assistant", "content": "".join(b["text"] for b in content if b["type"] == "text")}
+                if calls:
+                    msg["tool_calls"] = [
+                        {"function": {"name": b["name"], "arguments": b["input"] if isinstance(b["input"], dict) else {}}}
+                        for b in calls
+                    ]
+                out.append(msg)
+            else:
+                for b in content:
+                    if b["type"] == "tool_result":
+                        out.append({"role": "tool", "tool_name": tool_names.get(b["tool_use_id"], ""), "content": b["content"]})
+        return out
+
+    def complete(self, system: str, messages: list[dict], tools: list[dict]) -> ModelTurn:
+        started = perf_counter()
+        resp = self.client.chat(
+            model=self.model,
+            messages=self._messages(system, messages),
+            tools=self._tools(tools),
+            options={"num_ctx": self.num_ctx, "temperature": 0},
+            think=False,
+            keep_alive=self.keep_alive,
+        )
+        calls = []
+        for tc in resp.message.tool_calls or []:
+            self._n += 1
+            args = tc.function.arguments
+            if isinstance(args, str):  # some models return a JSON string
+                try:
+                    args = json.loads(args)
+                except json.JSONDecodeError:
+                    pass  # left as a string: the tool layer rejects it with a clear error
+            calls.append(ToolCall(f"call_{self._n:03d}", tc.function.name, args))
+        text = resp.message.content or ""
+        raw = ([{"type": "text", "text": text}] if text else []) + [
+            {"type": "tool_use", "id": c.id, "name": c.name, "input": c.input} for c in calls
+        ]
+        return ModelTurn(
+            text=text,
+            tool_calls=calls,
+            stop_reason="tool_use" if calls else "end_turn",
+            input_tokens=resp.prompt_eval_count or 0,
+            output_tokens=resp.eval_count or 0,
+            latency_ms=round((perf_counter() - started) * 1000),
+            raw_content=raw,
+        )
+
+    def unload(self) -> None:
+        """Free the model's memory now instead of waiting for keep_alive to expire."""
+        try:
+            self.client.chat(model=self.model, messages=[], keep_alive=0)
+        except Exception:
+            pass
+
+
 @dataclass
 class ScriptedBackend:
     """Replays a script. Each item is either a final answer (str) or a list of (tool_name, input) calls."""
@@ -64,6 +167,7 @@ class ScriptedBackend:
     script: list[Any]
     model: str = "scripted"
     name: str = "scripted"
+    local: bool = False
     received: list[list[dict]] = field(default_factory=list)  # messages seen on each call, for assertions
     _n: int = 0
 

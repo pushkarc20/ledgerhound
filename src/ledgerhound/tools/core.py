@@ -213,9 +213,15 @@ def _list_recurring(ctx: AnalysisContext, a: ListRecurringArgs) -> dict:
 
 def _list_anomalies(ctx: AnalysisContext, a: ListAnomaliesArgs) -> dict:
     kinds = ANOMALY_KINDS if a.kind == "all" else (a.kind,)
-    items = [f.as_dict() for f in ctx.findings if f.kind in kinds]
-    return {"count": len(items), "anomalies": items}
-
+    selected = [f for f in ctx.findings if f.kind in kinds]
+    totals = {}  # aggregates users predictably ask for, computed here so the model never adds numbers
+    increases = [f for f in selected if f.kind == "price_increase"]
+    if increases:
+        totals["price_increase_annualized_total"] = _money(sum((Decimal(f.details["annualized_increase"]) for f in increases), ZERO))
+    duplicates = [f for f in selected if f.kind == "duplicate"]
+    if duplicates:
+        totals["possible_duplicate_overcharge_total"] = _money(sum((Decimal(f.details["amount"]) for f in duplicates), ZERO))
+    return {"count": len(selected), "totals": totals, "anomalies": [f.as_dict() for f in selected]}
 
 def _get_transactions(ctx: AnalysisContext, a: GetTransactionsArgs) -> dict:
     found, missing = [], []
