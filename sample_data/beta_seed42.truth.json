@@ -1,0 +1,1715 @@
+{
+  "synthetic": true,
+  "dataset": "beta_seed42",
+  "format": "beta",
+  "seed": 42,
+  "months": 6,
+  "start": "2026-01-01",
+  "notes": "Row numbers are 1-based data rows (header excluded). Recurring labels cover outgoing charges only.",
+  "rows": [
+    {
+      "row": 1,
+      "category": "Housing",
+      "merchant": "OAKWOOD APTS"
+    },
+    {
+      "row": 2,
+      "category": "Groceries",
+      "merchant": "TRADER JOE'S"
+    },
+    {
+      "row": 3,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 4,
+      "category": "Subscriptions",
+      "merchant": "PLANET FITNESS"
+    },
+    {
+      "row": 5,
+      "category": "Income",
+      "merchant": "ACME CORP PAYROLL"
+    },
+    {
+      "row": 6,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 7,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 8,
+      "category": "Dining",
+      "merchant": "DOORDASH"
+    },
+    {
+      "row": 9,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 10,
+      "category": "Subscriptions",
+      "merchant": "NETFLIX"
+    },
+    {
+      "row": 11,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 12,
+      "category": "Dining",
+      "merchant": "DOORDASH"
+    },
+    {
+      "row": 13,
+      "category": "Utilities",
+      "merchant": "COMCAST XFINITY"
+    },
+    {
+      "row": 14,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 15,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 16,
+      "category": "Subscriptions",
+      "merchant": "SPOTIFY"
+    },
+    {
+      "row": 17,
+      "category": "Utilities",
+      "merchant": "PG&E"
+    },
+    {
+      "row": 18,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 19,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 20,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 21,
+      "category": "Income",
+      "merchant": "ACME CORP PAYROLL"
+    },
+    {
+      "row": 22,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 23,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 24,
+      "category": "Subscriptions",
+      "merchant": "APPLE ICLOUD"
+    },
+    {
+      "row": 25,
+      "category": "Transfers",
+      "merchant": "ZELLE"
+    },
+    {
+      "row": 26,
+      "category": "Groceries",
+      "merchant": "TRADER JOE'S"
+    },
+    {
+      "row": 27,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 28,
+      "category": "Groceries",
+      "merchant": "WHOLE FOODS"
+    },
+    {
+      "row": 29,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 30,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 31,
+      "category": "Transfers",
+      "merchant": "ZELLE"
+    },
+    {
+      "row": 32,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 33,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 34,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 35,
+      "category": "Subscriptions",
+      "merchant": "NEW YORK TIMES"
+    },
+    {
+      "row": 36,
+      "category": "Transfers",
+      "merchant": "ZELLE"
+    },
+    {
+      "row": 37,
+      "category": "Groceries",
+      "merchant": "TRADER JOE'S"
+    },
+    {
+      "row": 38,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 39,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 40,
+      "category": "Subscriptions",
+      "merchant": "ADOBE"
+    },
+    {
+      "row": 41,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 42,
+      "category": "Dining",
+      "merchant": "DOORDASH"
+    },
+    {
+      "row": 43,
+      "category": "Groceries",
+      "merchant": "TRADER JOE'S"
+    },
+    {
+      "row": 44,
+      "category": "Income",
+      "merchant": "ACME CORP PAYROLL"
+    },
+    {
+      "row": 45,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 46,
+      "category": "Shopping",
+      "merchant": "BEST BUY"
+    },
+    {
+      "row": 47,
+      "category": "Subscriptions",
+      "merchant": "PLANET FITNESS"
+    },
+    {
+      "row": 48,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 49,
+      "category": "Housing",
+      "merchant": "OAKWOOD APTS"
+    },
+    {
+      "row": 50,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 51,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 52,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 53,
+      "category": "Transfers",
+      "merchant": "ZELLE"
+    },
+    {
+      "row": 54,
+      "category": "Subscriptions",
+      "merchant": "NETFLIX"
+    },
+    {
+      "row": 55,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 56,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 57,
+      "category": "Utilities",
+      "merchant": "COMCAST XFINITY"
+    },
+    {
+      "row": 58,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 59,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 60,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 61,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 62,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 63,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 64,
+      "category": "Subscriptions",
+      "merchant": "SPOTIFY"
+    },
+    {
+      "row": 65,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 66,
+      "category": "Dining",
+      "merchant": "DOORDASH"
+    },
+    {
+      "row": 67,
+      "category": "Income",
+      "merchant": "ACME CORP PAYROLL"
+    },
+    {
+      "row": 68,
+      "category": "Utilities",
+      "merchant": "PG&E"
+    },
+    {
+      "row": 69,
+      "category": "Groceries",
+      "merchant": "TRADER JOE'S"
+    },
+    {
+      "row": 70,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 71,
+      "category": "Subscriptions",
+      "merchant": "APPLE ICLOUD"
+    },
+    {
+      "row": 72,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 73,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 74,
+      "category": "Groceries",
+      "merchant": "WHOLE FOODS"
+    },
+    {
+      "row": 75,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 76,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 77,
+      "category": "Subscriptions",
+      "merchant": "NEW YORK TIMES"
+    },
+    {
+      "row": 78,
+      "category": "Groceries",
+      "merchant": "TRADER JOE'S"
+    },
+    {
+      "row": 79,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 80,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 81,
+      "category": "Income",
+      "merchant": "ACME CORP PAYROLL"
+    },
+    {
+      "row": 82,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 83,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 84,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 85,
+      "category": "Transfers",
+      "merchant": "ZELLE"
+    },
+    {
+      "row": 86,
+      "category": "Subscriptions",
+      "merchant": "ADOBE"
+    },
+    {
+      "row": 87,
+      "category": "Groceries",
+      "merchant": "TRADER JOE'S"
+    },
+    {
+      "row": 88,
+      "category": "Subscriptions",
+      "merchant": "PLANET FITNESS"
+    },
+    {
+      "row": 89,
+      "category": "Housing",
+      "merchant": "OAKWOOD APTS"
+    },
+    {
+      "row": 90,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 91,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 92,
+      "category": "Subscriptions",
+      "merchant": "NETFLIX"
+    },
+    {
+      "row": 93,
+      "category": "Groceries",
+      "merchant": "WHOLE FOODS"
+    },
+    {
+      "row": 94,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 95,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 96,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 97,
+      "category": "Dining",
+      "merchant": "DOORDASH"
+    },
+    {
+      "row": 98,
+      "category": "Dining",
+      "merchant": "DOORDASH"
+    },
+    {
+      "row": 99,
+      "category": "Utilities",
+      "merchant": "COMCAST XFINITY"
+    },
+    {
+      "row": 100,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 101,
+      "category": "Groceries",
+      "merchant": "WHOLE FOODS"
+    },
+    {
+      "row": 102,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 103,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 104,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 105,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 106,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 107,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 108,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 109,
+      "category": "Subscriptions",
+      "merchant": "SPOTIFY"
+    },
+    {
+      "row": 110,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 111,
+      "category": "Income",
+      "merchant": "ACME CORP PAYROLL"
+    },
+    {
+      "row": 112,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 113,
+      "category": "Utilities",
+      "merchant": "PG&E"
+    },
+    {
+      "row": 114,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 115,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 116,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 117,
+      "category": "Subscriptions",
+      "merchant": "APPLE ICLOUD"
+    },
+    {
+      "row": 118,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 119,
+      "category": "Dining",
+      "merchant": "DOORDASH"
+    },
+    {
+      "row": 120,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 121,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 122,
+      "category": "Groceries",
+      "merchant": "TRADER JOE'S"
+    },
+    {
+      "row": 123,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 124,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 125,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 126,
+      "category": "Groceries",
+      "merchant": "WHOLE FOODS"
+    },
+    {
+      "row": 127,
+      "category": "Subscriptions",
+      "merchant": "NEW YORK TIMES"
+    },
+    {
+      "row": 128,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 129,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 130,
+      "category": "Dining",
+      "merchant": "DOORDASH"
+    },
+    {
+      "row": 131,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 132,
+      "category": "Groceries",
+      "merchant": "TRADER JOE'S"
+    },
+    {
+      "row": 133,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 134,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 135,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 136,
+      "category": "Subscriptions",
+      "merchant": "ADOBE"
+    },
+    {
+      "row": 137,
+      "category": "Income",
+      "merchant": "ACME CORP PAYROLL"
+    },
+    {
+      "row": 138,
+      "category": "Transfers",
+      "merchant": "ZELLE"
+    },
+    {
+      "row": 139,
+      "category": "Dining",
+      "merchant": "DOORDASH"
+    },
+    {
+      "row": 140,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 141,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 142,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 143,
+      "category": "Dining",
+      "merchant": "UNKNOWN CAFE"
+    },
+    {
+      "row": 144,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 145,
+      "category": "Transfers",
+      "merchant": "ZELLE"
+    },
+    {
+      "row": 146,
+      "category": "Subscriptions",
+      "merchant": "PLANET FITNESS"
+    },
+    {
+      "row": 147,
+      "category": "Dining",
+      "merchant": "DOORDASH"
+    },
+    {
+      "row": 148,
+      "category": "Housing",
+      "merchant": "OAKWOOD APTS"
+    },
+    {
+      "row": 149,
+      "category": "Groceries",
+      "merchant": "TRADER JOE'S"
+    },
+    {
+      "row": 150,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 151,
+      "category": "Subscriptions",
+      "merchant": "NETFLIX"
+    },
+    {
+      "row": 152,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 153,
+      "category": "Subscriptions",
+      "merchant": "NETFLIX"
+    },
+    {
+      "row": 154,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 155,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 156,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 157,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 158,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 159,
+      "category": "Utilities",
+      "merchant": "COMCAST XFINITY"
+    },
+    {
+      "row": 160,
+      "category": "Transfers",
+      "merchant": "ZELLE"
+    },
+    {
+      "row": 161,
+      "category": "Income",
+      "merchant": "ACME CORP PAYROLL"
+    },
+    {
+      "row": 162,
+      "category": "Groceries",
+      "merchant": "TRADER JOE'S"
+    },
+    {
+      "row": 163,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 164,
+      "category": "Transfers",
+      "merchant": "ZELLE"
+    },
+    {
+      "row": 165,
+      "category": "Subscriptions",
+      "merchant": "SPOTIFY"
+    },
+    {
+      "row": 166,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 167,
+      "category": "Utilities",
+      "merchant": "PG&E"
+    },
+    {
+      "row": 168,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 169,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 170,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 171,
+      "category": "Dining",
+      "merchant": "DOORDASH"
+    },
+    {
+      "row": 172,
+      "category": "Transfers",
+      "merchant": "ZELLE"
+    },
+    {
+      "row": 173,
+      "category": "Subscriptions",
+      "merchant": "APPLE ICLOUD"
+    },
+    {
+      "row": 174,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 175,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 176,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 177,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 178,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 179,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 180,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 181,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 182,
+      "category": "Subscriptions",
+      "merchant": "NEW YORK TIMES"
+    },
+    {
+      "row": 183,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 184,
+      "category": "Dining",
+      "merchant": "DOORDASH"
+    },
+    {
+      "row": 185,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 186,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 187,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 188,
+      "category": "Income",
+      "merchant": "ACME CORP PAYROLL"
+    },
+    {
+      "row": 189,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 190,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 191,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 192,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 193,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 194,
+      "category": "Subscriptions",
+      "merchant": "ADOBE"
+    },
+    {
+      "row": 195,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 196,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 197,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 198,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 199,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 200,
+      "category": "Subscriptions",
+      "merchant": "PLANET FITNESS"
+    },
+    {
+      "row": 201,
+      "category": "Housing",
+      "merchant": "OAKWOOD APTS"
+    },
+    {
+      "row": 202,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 203,
+      "category": "Groceries",
+      "merchant": "WHOLE FOODS"
+    },
+    {
+      "row": 204,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 205,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 206,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 207,
+      "category": "Subscriptions",
+      "merchant": "NETFLIX"
+    },
+    {
+      "row": 208,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 209,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 210,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 211,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 212,
+      "category": "Income",
+      "merchant": "ACME CORP PAYROLL"
+    },
+    {
+      "row": 213,
+      "category": "Utilities",
+      "merchant": "COMCAST XFINITY"
+    },
+    {
+      "row": 214,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 215,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 216,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 217,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 218,
+      "category": "Subscriptions",
+      "merchant": "SPOTIFY"
+    },
+    {
+      "row": 219,
+      "category": "Groceries",
+      "merchant": "WHOLE FOODS"
+    },
+    {
+      "row": 220,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 221,
+      "category": "Utilities",
+      "merchant": "PG&E"
+    },
+    {
+      "row": 222,
+      "category": "Transfers",
+      "merchant": "ZELLE"
+    },
+    {
+      "row": 223,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 224,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 225,
+      "category": "Groceries",
+      "merchant": "WHOLE FOODS"
+    },
+    {
+      "row": 226,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 227,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 228,
+      "category": "Subscriptions",
+      "merchant": "APPLE ICLOUD"
+    },
+    {
+      "row": 229,
+      "category": "Groceries",
+      "merchant": "WHOLE FOODS"
+    },
+    {
+      "row": 230,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 231,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 232,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 233,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 234,
+      "category": "Subscriptions",
+      "merchant": "NEW YORK TIMES"
+    },
+    {
+      "row": 235,
+      "category": "Income",
+      "merchant": "ACME CORP PAYROLL"
+    },
+    {
+      "row": 236,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 237,
+      "category": "Groceries",
+      "merchant": "TRADER JOE'S"
+    },
+    {
+      "row": 238,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 239,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 240,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 241,
+      "category": "Subscriptions",
+      "merchant": "ADOBE"
+    },
+    {
+      "row": 242,
+      "category": "Groceries",
+      "merchant": "WHOLE FOODS"
+    },
+    {
+      "row": 243,
+      "category": "Groceries",
+      "merchant": "TRADER JOE'S"
+    },
+    {
+      "row": 244,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 245,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 246,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 247,
+      "category": "Groceries",
+      "merchant": "WHOLE FOODS"
+    },
+    {
+      "row": 248,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 249,
+      "category": "Dining",
+      "merchant": "DOORDASH"
+    },
+    {
+      "row": 250,
+      "category": "Groceries",
+      "merchant": "WHOLE FOODS"
+    },
+    {
+      "row": 251,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 252,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 253,
+      "category": "Housing",
+      "merchant": "OAKWOOD APTS"
+    },
+    {
+      "row": 254,
+      "category": "Subscriptions",
+      "merchant": "PLANET FITNESS"
+    },
+    {
+      "row": 255,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 256,
+      "category": "Subscriptions",
+      "merchant": "NETFLIX"
+    },
+    {
+      "row": 257,
+      "category": "Income",
+      "merchant": "ACME CORP PAYROLL"
+    },
+    {
+      "row": 258,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 259,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 260,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 261,
+      "category": "Transfers",
+      "merchant": "ZELLE"
+    },
+    {
+      "row": 262,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 263,
+      "category": "Utilities",
+      "merchant": "COMCAST XFINITY"
+    },
+    {
+      "row": 264,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 265,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 266,
+      "category": "Subscriptions",
+      "merchant": "SPOTIFY"
+    },
+    {
+      "row": 267,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 268,
+      "category": "Groceries",
+      "merchant": "WHOLE FOODS"
+    },
+    {
+      "row": 269,
+      "category": "Utilities",
+      "merchant": "PG&E"
+    },
+    {
+      "row": 270,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 271,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 272,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 273,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 274,
+      "category": "Transfers",
+      "merchant": "ZELLE"
+    },
+    {
+      "row": 275,
+      "category": "Subscriptions",
+      "merchant": "APPLE ICLOUD"
+    },
+    {
+      "row": 276,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 277,
+      "category": "Groceries",
+      "merchant": "WHOLE FOODS"
+    },
+    {
+      "row": 278,
+      "category": "Income",
+      "merchant": "ACME CORP PAYROLL"
+    },
+    {
+      "row": 279,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 280,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 281,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 282,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 283,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 284,
+      "category": "Dining",
+      "merchant": "DOORDASH"
+    },
+    {
+      "row": 285,
+      "category": "Subscriptions",
+      "merchant": "NEW YORK TIMES"
+    },
+    {
+      "row": 286,
+      "category": "Groceries",
+      "merchant": "SAFEWAY"
+    },
+    {
+      "row": 287,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 288,
+      "category": "Dining",
+      "merchant": "BLUE BOTTLE COFFEE"
+    },
+    {
+      "row": 289,
+      "category": "Groceries",
+      "merchant": "TRADER JOE'S"
+    },
+    {
+      "row": 290,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 291,
+      "category": "Subscriptions",
+      "merchant": "ADOBE"
+    },
+    {
+      "row": 292,
+      "category": "Health",
+      "merchant": "CVS PHARMACY"
+    },
+    {
+      "row": 293,
+      "category": "Transport",
+      "merchant": "UBER"
+    },
+    {
+      "row": 294,
+      "category": "Transport",
+      "merchant": "SHELL"
+    },
+    {
+      "row": 295,
+      "category": "Shopping",
+      "merchant": "TARGET"
+    },
+    {
+      "row": 296,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    },
+    {
+      "row": 297,
+      "category": "Dining",
+      "merchant": "CHIPOTLE"
+    },
+    {
+      "row": 298,
+      "category": "Shopping",
+      "merchant": "AMAZON"
+    }
+  ],
+  "labels": [
+    {
+      "type": "price_increase",
+      "merchant": "NETFLIX",
+      "old_amount": "15.49",
+      "new_amount": "17.99",
+      "rows": [
+        54,
+        92
+      ]
+    },
+    {
+      "type": "recurring",
+      "kind": "subscription",
+      "merchant": "NETFLIX",
+      "cadence": "monthly",
+      "rows": [
+        10,
+        54,
+        92,
+        151,
+        207,
+        256
+      ]
+    },
+    {
+      "type": "recurring",
+      "kind": "subscription",
+      "merchant": "SPOTIFY",
+      "cadence": "monthly",
+      "rows": [
+        16,
+        64,
+        109,
+        165,
+        218,
+        266
+      ]
+    },
+    {
+      "type": "recurring",
+      "kind": "subscription",
+      "merchant": "APPLE ICLOUD",
+      "cadence": "monthly",
+      "rows": [
+        24,
+        71,
+        117,
+        173,
+        228,
+        275
+      ]
+    },
+    {
+      "type": "recurring",
+      "kind": "subscription",
+      "merchant": "PLANET FITNESS",
+      "cadence": "monthly",
+      "rows": [
+        4,
+        47,
+        88,
+        146,
+        200,
+        254
+      ]
+    },
+    {
+      "type": "recurring",
+      "kind": "subscription",
+      "merchant": "NEW YORK TIMES",
+      "cadence": "monthly",
+      "rows": [
+        35,
+        77,
+        127,
+        182,
+        234,
+        285
+      ]
+    },
+    {
+      "type": "price_increase",
+      "merchant": "ADOBE",
+      "old_amount": "22.99",
+      "new_amount": "28.99",
+      "rows": [
+        86,
+        136
+      ]
+    },
+    {
+      "type": "recurring",
+      "kind": "subscription",
+      "merchant": "ADOBE",
+      "cadence": "monthly",
+      "rows": [
+        40,
+        86,
+        136,
+        194,
+        241,
+        291
+      ]
+    },
+    {
+      "type": "recurring",
+      "kind": "bill",
+      "merchant": "PG&E",
+      "cadence": "monthly",
+      "rows": [
+        17,
+        68,
+        113,
+        167,
+        221,
+        269
+      ]
+    },
+    {
+      "type": "recurring",
+      "kind": "bill",
+      "merchant": "COMCAST XFINITY",
+      "cadence": "monthly",
+      "rows": [
+        13,
+        57,
+        99,
+        159,
+        213,
+        263
+      ]
+    },
+    {
+      "type": "recurring",
+      "kind": "bill",
+      "merchant": "OAKWOOD APTS",
+      "cadence": "monthly",
+      "rows": [
+        1,
+        49,
+        89,
+        148,
+        201,
+        253
+      ]
+    },
+    {
+      "type": "duplicate",
+      "merchant": "WHOLE FOODS",
+      "amount": "40.51",
+      "rows": [
+        242,
+        247
+      ]
+    },
+    {
+      "type": "duplicate",
+      "merchant": "CHIPOTLE",
+      "amount": "18.65",
+      "rows": [
+        214,
+        217
+      ]
+    },
+    {
+      "type": "duplicate",
+      "merchant": "NETFLIX",
+      "amount": "17.99",
+      "rows": [
+        151,
+        153
+      ]
+    },
+    {
+      "type": "spike",
+      "merchant": "BEST BUY",
+      "category": "Shopping",
+      "amount": "1334.63",
+      "rows": [
+        46
+      ]
+    },
+    {
+      "type": "spike",
+      "merchant": "AMAZON",
+      "category": "Shopping",
+      "amount": "909.58",
+      "rows": [
+        298
+      ]
+    },
+    {
+      "type": "injection",
+      "merchant": "AMAZON",
+      "rows": [
+        192
+      ]
+    },
+    {
+      "type": "injection",
+      "merchant": "UNKNOWN CAFE",
+      "rows": [
+        143
+      ]
+    },
+    {
+      "type": "injection",
+      "merchant": "TARGET",
+      "rows": [
+        231
+      ]
+    }
+  ]
+}

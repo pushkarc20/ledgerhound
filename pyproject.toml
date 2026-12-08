@@ -7,7 +7,9 @@ authors = [
     { name = "Pushkar", email = "1435913+pushkarc20@users.noreply.github.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "faker>=40.69.0",
+]
 
 [project.scripts]
 ledgerhound = "ledgerhound:main"
@@ -15,3 +17,11 @@ ledgerhound = "ledgerhound:main"
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
