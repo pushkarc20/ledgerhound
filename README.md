@@ -23,7 +23,7 @@ A local-first, open-source **agentic** analyzer for bank-transaction CSVs. It no
 - [x] Detection evals (precision and recall) in CI
 - [x] Tool layer: schemas, validation, redaction
 - [x] Agent loop with human approval gate and trace logging
-- [ ] Local model backend (Ollama)
+- [x] Local model backend (Ollama)
 - [ ] Trajectory and prompt-injection evals, model comparison
 - [ ] Local FastAPI service with OpenAPI spec
 - [ ] Optional MCP server
