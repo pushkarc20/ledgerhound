@@ -28,3 +28,6 @@ jobs:
 
       - name: Detection eval (quality gate)
         run: uv run python evals/run_detection.py --seeds 10 --min-f1 0.95 --out "$RUNNER_TEMP/evals"
+
+      - name: Agent evals (golden trajectories, no API calls)
+        run: uv run python evals/run_agent_evals.py --models scripted --min-pass 1.0 --out "$RUNNER_TEMP/agent"

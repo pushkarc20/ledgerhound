@@ -59,7 +59,7 @@ def test_string_arguments_are_parsed(ctx):
 def test_malformed_arguments_are_rejected_not_crashed(ctx):
     fake = FakeOllama([_reply(tool="list_anomalies", args="{oops"), _reply(content="ok")])
     result = run_agent(ctx, "spikes?", OllamaBackend("qwen3:4b", client=fake))
-    assert result.tool_calls[0] == {"step": 1, "tool": "list_anomalies", "ok": False, "error_code": "invalid_arguments"}
+    assert result.tool_calls[0] == {"step": 1, "tool": "list_anomalies", "ok": False, "error_code": "invalid_arguments", "args": None}
 
 
 def test_local_mode_only_talks_to_this_machine():

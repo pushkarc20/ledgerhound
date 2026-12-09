@@ -90,7 +90,7 @@ def run_agent(ctx: AnalysisContext, question: str, backend: Any, max_steps: int 
                 finding_ids=_finding_ids(r.content) if r.ok else [],
                 result_chars=len(r.to_json()), latency_ms=round((perf_counter() - t0) * 1000),
             )
-            result.tool_calls.append({"step": step, "tool": r.tool, "ok": r.ok, "error_code": error_code})
+            result.tool_calls.append({"step": step, "tool": r.tool, "ok": r.ok, "error_code": error_code, "args": call.input if r.ok else None})
             if r.ok:
                 evidence.append(r.to_json())
             tool_results.append({"type": "tool_result", "tool_use_id": call.id, "content": r.to_json(), "is_error": not r.ok})
