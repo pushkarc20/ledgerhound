@@ -8,9 +8,9 @@
 
 | At a glance | |
 |---|---|
-| Interfaces | Python package + CLI, local REST API (OpenAPI), agent in local (Ollama) or cloud (Claude) mode |
+| Interfaces | Python package + CLI, local REST API (OpenAPI), MCP server for AI apps, agent in local (Ollama) or cloud (Claude) mode |
 | Safety model | Read-only tools, no action capability, human approval gate, numbers computed by code, injection-resistant by design |
-| Quality | 134 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
+| Quality | 141 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
 | Time to first API call | ~4 s from `git clone` on a warm machine (measured by `scripts/time_quickstart.sh`) |
 | Cost per agent question | ~$0.001 on Claude Haiku 5.5; $0 locally |
 
@@ -85,10 +85,27 @@ uv run python -m ledgerhound.agent sample_data/alpha_seed42.csv "Netflix charged
 
 The agent prints its answer, a footer (steps, tools, tokens, cost, latency, policy check), then shows any draft and asks **you** to approve it for copying. Nothing is ever sent.
 
+### Use it from Claude Desktop or any MCP host
+
+Ledgerhound's tools are also available as an [MCP](https://modelcontextprotocol.io) server, the same registry over a standard protocol:
+
+```bash
+uv run python -m ledgerhound.mcp_server --selftest   # quick check without a host
+```
+
+Add it to Claude Desktop's config (`~/Library/Application Support/Claude/claude_desktop_config.json`), using absolute paths:
+
+```json
+{"mcpServers": {"ledgerhound": {"command": "/ABSOLUTE/PATH/TO/uv",
+  "args": ["--directory", "/ABSOLUTE/PATH/TO/ledgerhound", "run", "python", "-m", "ledgerhound.mcp_server"]}}}
+```
+
+AI hosts can analyze and draft, but there is no approval step over MCP: drafts are text for the user to copy and send.
+
 ### Tests and evals
 
 ```bash
-uv run pytest -q                                   # 134 tests, no API key needed
+uv run pytest -q                                   # 141 tests, no API key needed
 uv run python evals/run_detection.py --seeds 20    # detector precision/recall
 uv run python evals/run_agent_evals.py             # agent evals with scripted "golden" runs (free)
 ```
@@ -111,7 +128,7 @@ flowchart LR
   LOOP --> TR[(JSONL trace<br/>no raw text)]
 ```
 
-**One tool registry, several surfaces.** The CLI, the agent, and the REST API all call the same tools, with the same pydantic schemas (which also generate the JSON Schema the model sees), the same validation, and the same redaction.
+**One tool registry, several surfaces.** The CLI, the agent, the REST API, and the MCP server all call the same tools, with the same pydantic schemas (which also generate the JSON Schema the model sees), the same validation, and the same redaction.
 
 | Layer | Key decision |
 |---|---|
@@ -209,6 +226,7 @@ Golden (scripted) trajectories for all 15 tasks run in CI on every push, at no c
 6. **Pin what you depend on.** CI broke when a GitHub Action stopped publishing floating tags; a model alias silently pointed to a "thinking" variant that took 150 s per answer. Both were fixed by pinning exact versions.
 7. **Measure before optimizing.** Traces showed over 99.8% of latency is model time; tool code takes milliseconds. Optimization targets fewer steps and smaller models, not faster Python.
 8. **Tests catch your own assumptions.** Hand-computed expected values caught a calendar-month bug in the code, and a wrong pricing-tier assumption in a test.
+9. **Over MCP, you don't own the loop, and tool outputs are your strongest prompt.** In Claude Desktop the tools worked, but the host's model added two numbers my own guardrail would have flagged, because that guardrail only runs inside my agent. And it kept telling users to "approve" drafts until I changed the tool's own result text: server-level instructions alone didn't change its behavior. Protections that must hold for any caller live in the tools: capabilities that don't exist, minimized outputs, and result text written for that surface.
 
 ## 9. Roadmap
 
@@ -225,7 +243,7 @@ Golden (scripted) trajectories for all 15 tasks run in CI on every push, at no c
 - [ ] LLM categorization fallback for unknown merchants, measured on the held-out set
 - [ ] Harder agent eval tasks that separate model tiers
 - [ ] Prompt caching for the fixed system prompt and tool definitions
-- [ ] Optional MCP server over the same tool registry
+- [x] MCP server over the same tool registry
 
 ## Repository layout
 
@@ -234,9 +252,10 @@ src/ledgerhound/
   generate/   synthetic data + ground truth        analysis/  categorization + detectors
   ingest/     normalize + sanitize                 tools/     tool registry, drafts, redaction
   agent/      loop, backends, policy, evals        api/       local FastAPI service
+mcp_server.py  MCP server over the same tools
 evals/        detection + agent eval runners, tasks, committed results
 sample_data/  synthetic CSVs and answer keys       docs/      OpenAPI spec
-tests/        134 tests                            scripts/   quickstart timer
+tests/        141 tests                            scripts/   quickstart timer
 ```
 
 ## License
