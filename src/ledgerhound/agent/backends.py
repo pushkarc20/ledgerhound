@@ -35,23 +35,27 @@ class ModelTurn:
     output_tokens: int
     latency_ms: int
     raw_content: Any  # what to append to the conversation as the assistant message
+    cache_read_tokens: int = 0  # prompt-cache hits (billed at a discount)
+    cache_write_tokens: int = 0  # prompt-cache writes (billed at a premium)
 
 
 class AnthropicBackend:
     name = "anthropic"
     local = False
 
-    def __init__(self, model: str, max_tokens: int = 2048, client: Any = None) -> None:
+    def __init__(self, model: str, max_tokens: int = 4096, client: Any = None, cache: bool = True) -> None:
         import anthropic
 
         self.model = model
         self.max_tokens = max_tokens
+        self.cache = cache  # automatic prompt caching: the cache breakpoint moves forward each step
         self.client = client or anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from the environment
 
     def complete(self, system: str, messages: list[dict], tools: list[dict]) -> ModelTurn:
         started = perf_counter()
+        extra = {"cache_control": {"type": "ephemeral"}} if self.cache else {}
         resp = self.client.messages.create(
-            model=self.model, max_tokens=self.max_tokens, system=system, tools=tools, messages=messages
+            model=self.model, max_tokens=self.max_tokens, system=system, tools=tools, messages=messages, **extra
         )
         return ModelTurn(
             text="".join(b.text for b in resp.content if b.type == "text"),
@@ -61,6 +65,8 @@ class AnthropicBackend:
             output_tokens=resp.usage.output_tokens,
             latency_ms=round((perf_counter() - started) * 1000),
             raw_content=resp.content,
+            cache_read_tokens=getattr(resp.usage, "cache_read_input_tokens", 0) or 0,
+            cache_write_tokens=getattr(resp.usage, "cache_creation_input_tokens", 0) or 0,
         )
 
 _THINK_BLOCK = re.compile(r"<think>.*?</think>\s*", re.DOTALL)

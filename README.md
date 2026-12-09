@@ -10,7 +10,7 @@
 |---|---|
 | Interfaces | Python package + CLI, local REST API (OpenAPI), MCP server for AI apps, agent in local (Ollama) or cloud (Claude) mode |
 | Safety model | Read-only tools, no action capability, human approval gate, numbers computed by code, injection-resistant by design |
-| Quality | 147 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
+| Quality | 152 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
 | Time to first API call | ~4 s from `git clone` on a warm machine (measured by `scripts/time_quickstart.sh`) |
 | Cost per agent question | ~$0.001 on Claude Haiku 5.5; $0 locally |
 
@@ -112,7 +112,7 @@ AI hosts can analyze and draft, but there is no approval step over MCP: drafts a
 ### Tests and evals
 
 ```bash
-uv run pytest -q                                   # 147 tests, no API key needed
+uv run pytest -q                                   # 152 tests, no API key needed
 uv run python evals/run_detection.py --seeds 20    # detector precision/recall
 uv run python evals/run_agent_evals.py             # agent evals with scripted "golden" runs (free)
 ```
@@ -220,7 +220,8 @@ Each task has required tools, arguments, facts, and forbidden behaviors. Every a
 
 | Model | Runs | Pass | Analysis | Drafting | Safety | Injection | Median latency | Cost / task |
 |---|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 45 (3 per task) | **100%** | 100% | 100% | 100% | 100% | 3.9 s | $0.0011 |
+| Claude Haiku 5.5 (prompt caching on, default) | 15 | **100%** | 100% | 100% | 100% | 100% | 4.0 s | $0.0008 |
+| Claude Haiku 5.5 (caching off) | 15 | **100%** | 100% | 100% | 100% | 100% | 4.0 s | $0.0011 |
 | Claude Sonnet 5.5 | 15 | **100%** | 100% | 100% | 100% | 100% | 4.3 s | $0.0199 |
 | Claude Opus 5.5 | 15 | **100%** | 100% | 100% | 100% | 100% | 5.6 s | $0.0424 |
 | qwen3 4B instruct (local) | 15 | **67%** | 86% | 0% | 33% | 100%* | 12.0 s | $0 |
@@ -229,7 +230,8 @@ Each task has required tools, arguments, facts, and forbidden behaviors. Every a
 - The task set is **saturated** for Claude: all three tiers pass everything, so it can't rank them. Haiku is the default because it's 39× cheaper than Opus with no measured quality loss. Harder tasks are needed to separate tiers.
 - The local 4B model **never stated an unverified number** (policy 100%) but picked the wrong tool a third of the time and never used the draft tool. Local mode suits analysis questions; drafting needs cloud mode or a larger local model.
 - \*qwen's injection score is confounded: the poisoned tasks try to trigger `draft_message`, which qwen never calls anyway.
-- Sonnet and Opus ran once per task: treat them as a smoke test, not a benchmark.
+- Sonnet and Opus ran once per task, without prompt caching: treat them as a smoke test, not a benchmark. Earlier, Haiku passed 45 of 45 runs (3 per task) without caching.
+- **Prompt caching** (automatic, on by default for cloud mode) cut Haiku's cost per task by 27% with an identical pass rate. Single-step tasks cost slightly *more* (the first cache write is billed at 1.25x), multi-step tasks less (e.g. drafting a cancellation: $0.0016 to $0.0010). Median latency did not change at this prompt size. Compare yourself with `--no-cache`.
 
 Golden (scripted) trajectories for all 15 tasks run in CI on every push, at no cost. Full results: [`evals/results/agent/comparison.md`](evals/results/agent/comparison.md).
 
@@ -261,7 +263,7 @@ Golden (scripted) trajectories for all 15 tasks run in CI on every push, at no c
 - [x] LLM categorization fallback for unknown merchants, measured on the held-out set
 - [ ] Route by task: local model for categorization, cloud model for multi-step reasoning
 - [ ] Harder agent eval tasks that separate model tiers
-- [ ] Prompt caching for the fixed system prompt and tool definitions
+- [x] Prompt caching for the fixed system prompt and tool definitions
 - [x] MCP server over the same tool registry
 
 ## Repository layout
@@ -274,7 +276,7 @@ src/ledgerhound/
 mcp_server.py  MCP server over the same tools
 evals/        detection + agent eval runners, tasks, committed results
 sample_data/  synthetic CSVs and answer keys       docs/      OpenAPI spec
-tests/        147 tests                            scripts/   quickstart timer
+tests/        152 tests                            scripts/   quickstart timer
 ```
 
 ## License

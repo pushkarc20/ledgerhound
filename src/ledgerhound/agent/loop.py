@@ -23,6 +23,8 @@ class AgentResult:
     steps: int
     tool_calls: list[dict] = field(default_factory=list)
     input_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
     output_tokens: int = 0
     cost_usd: Decimal | None = None
     latency_ms: int = 0
@@ -63,12 +65,15 @@ def run_agent(ctx: AnalysisContext, question: str, backend: Any, max_steps: int 
         turn = backend.complete(SYSTEM_PROMPT, messages, tools)
         result.steps = step
         result.input_tokens += turn.input_tokens
+        result.cache_read_tokens += turn.cache_read_tokens
+        result.cache_write_tokens += turn.cache_write_tokens
         result.output_tokens += turn.output_tokens
-        call_cost = Decimal(0) if getattr(backend, "local", False) else cost_usd(backend.model, turn.input_tokens, turn.output_tokens)
+        call_cost = Decimal(0) if getattr(backend, "local", False) else cost_usd(backend.model, turn.input_tokens, turn.output_tokens, turn.cache_write_tokens, turn.cache_read_tokens)
         total_cost = None if (total_cost is None or call_cost is None) else total_cost + call_cost
         tracer.event(
             "model_call", step=step, stop_reason=turn.stop_reason, latency_ms=turn.latency_ms,
             input_tokens=turn.input_tokens, output_tokens=turn.output_tokens,
+            cache_read_tokens=turn.cache_read_tokens, cache_write_tokens=turn.cache_write_tokens,
             requested_tools=[_safe_name(c.name) for c in turn.tool_calls],
         )
         messages.append({"role": "assistant", "content": turn.raw_content})
@@ -109,6 +114,7 @@ def run_agent(ctx: AnalysisContext, question: str, backend: Any, max_steps: int 
     tracer.event(
         "run_end", stop_reason=result.stop_reason, steps=result.steps, tool_calls=len(result.tool_calls),
         input_tokens=result.input_tokens, output_tokens=result.output_tokens,
+        cache_read_tokens=result.cache_read_tokens, cache_write_tokens=result.cache_write_tokens,
         cost_usd=str(total_cost) if total_cost is not None else None, latency_ms=result.latency_ms,
         answer_chars=len(result.answer),
     )

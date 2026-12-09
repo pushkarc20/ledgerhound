@@ -44,12 +44,12 @@ def review_drafts(ctx: AnalysisContext, tracer: Tracer) -> None:
             print("Rejected. Nothing was sent.", file=sys.stderr)
 
 
-def _build_backend(mode: str, model: str, allow_remote: bool):
+def _build_backend(mode: str, model: str, allow_remote: bool, cache: bool = True):
     if mode == "cloud":
         if not os.environ.get("ANTHROPIC_API_KEY"):
             raise SystemExit('ANTHROPIC_API_KEY is not set. In this Terminal window run:\n  read -s "ANTHROPIC_API_KEY?Paste key (hidden): "; echo; export ANTHROPIC_API_KEY')
         print(CLOUD_NOTICE, file=sys.stderr)
-        return AnthropicBackend(model)
+        return AnthropicBackend(model, cache=cache)
     host = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
     if not is_local_host(host) and not allow_remote:
         raise SystemExit(f"OLLAMA_HOST is {host}, which is not this machine. Local mode refuses to send data elsewhere. "
@@ -86,6 +86,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--model", default=None, help="defaults: cloud claude-haiku-5-5, local qwen3:4b-instruct (or LEDGERHOUND_*_MODEL)")
     parser.add_argument("--max-steps", type=int, default=8)
     parser.add_argument("--no-trace", action="store_true", help="do not write a trace file")
+    parser.add_argument("--no-cache", action="store_true", help="cloud mode: turn off prompt caching (for comparison)")
     parser.add_argument("--allow-remote-ollama", action="store_true", help="permit an OLLAMA_HOST that is not this machine")
     parser.add_argument("--llm-categorize", action="store_true",
                         help="ask the model to categorize merchants the rules don't know (sends letters-only merchant fragments)")
@@ -95,7 +96,7 @@ def main(argv: list[str] | None = None) -> None:
         os.environ.get("LEDGERHOUND_CLOUD_MODEL", "claude-haiku-5-5") if args.mode == "cloud"
         else os.environ.get("LEDGERHOUND_LOCAL_MODEL", "qwen3:4b-instruct")
     )
-    backend = _build_backend(args.mode, model, args.allow_remote_ollama)
+    backend = _build_backend(args.mode, model, args.allow_remote_ollama, cache=not args.no_cache)
     tracer = Tracer(None if args.no_trace else Path("runs"))
     txns = read_transactions(args.csv)
     try:
@@ -122,7 +123,8 @@ def main(argv: list[str] | None = None) -> None:
     cost = f"${result.cost_usd:.5f}" if result.cost_usd is not None else "n/a"
     print(
         f"---\nmode {args.mode} | model {model} | steps {result.steps} | stop {result.stop_reason} | tools: {tools_used}\n"
-        f"tokens in {result.input_tokens} / out {result.output_tokens} | est. cost {cost} | {result.latency_ms} ms\n"
+        f"tokens in {result.input_tokens} (+ cache read {result.cache_read_tokens}, cache write {result.cache_write_tokens}) "
+        f"/ out {result.output_tokens} | est. cost {cost} | {result.latency_ms} ms\n"
         f"{result.policy.summary()}\n"
         f"trace: {result.trace_path or 'off'}",
         file=sys.stderr,

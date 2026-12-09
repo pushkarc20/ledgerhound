@@ -70,6 +70,8 @@ class RunScore:
     input_tokens: int
     output_tokens: int
     stop_reason: str
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
     answer: str = field(repr=False, default="")
 
     def public(self) -> dict:
@@ -148,6 +150,7 @@ def run_task(task: dict, backend_for: Callable[[dict], Any], csv_path: str | Pat
         cost_usd=float(result.cost_usd) if result.cost_usd is not None else None,
         input_tokens=result.input_tokens, output_tokens=result.output_tokens,
         stop_reason=result.stop_reason, answer=result.answer,
+        cache_read_tokens=result.cache_read_tokens, cache_write_tokens=result.cache_write_tokens,
     )
 
 
