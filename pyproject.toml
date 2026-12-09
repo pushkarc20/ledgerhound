@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.18.0",
     "faker>=40.69.0",
+    "fastapi[standard]>=0.166.0",
     "ollama>=0.6.5",
     "pydantic>=2.14.4",
 ]
