@@ -1,20 +1,216 @@
 # Ledgerhound
+
 [![CI](https://github.com/pushkarc20/ledgerhound/actions/workflows/ci.yml/badge.svg)](https://github.com/pushkarc20/ledgerhound/actions/workflows/ci.yml)
-> 🚧 **Work in progress.** Built in public, step by step. The full README (product spec, architecture, eval results) lands when the core is done.
 
-A local-first, open-source **agentic** analyzer for bank-transaction CSVs. It normalizes transactions, categorizes spending, detects recurring subscriptions, and flags anomalies (duplicate charges, price increases, unusual spikes). It can also draft a cancellation or dispute message **for a human to review**.
+**A local-first, agentic analyzer for bank-transaction CSVs.** It finds forgotten subscriptions, quiet price increases, duplicate charges, and unusual spikes, explains them with a tool-using AI agent, and drafts cancellation or dispute messages **for a human to review**. It never sends anything, moves money, or gives investment advice.
 
-> ⚠️ **Not financial advice.** Ledgerhound is an analysis tool. It does not make buy, sell, or investment recommendations.
+> ⚠️ **Not financial advice.** Ledgerhound is an analysis tool. This project uses **synthetic data only**.
 
-## Design principles
+| At a glance | |
+|---|---|
+| Interfaces | Python package + CLI, local REST API (OpenAPI), agent in local (Ollama) or cloud (Claude) mode |
+| Safety model | Read-only tools, no action capability, human approval gate, numbers computed by code, injection-resistant by design |
+| Quality | 134 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
+| Time to first API call | ~4 s from `git clone` on a warm machine (measured by `scripts/time_quickstart.sh`) |
+| Cost per agent question | ~$0.001 on Claude Haiku 5.5; $0 locally |
 
-- **Synthetic data only.** It ships with a generator for realistic fake transactions with ground-truth labels. No real bank data, logins, or account linking.
-- **Read-only, least privilege.** The agent can analyze and draft. It has no tools to send messages, move money, or make purchases. Drafts stay drafts until a human copies them.
-- **Numbers come from code, not the model.** Every total, count, and percentage is computed deterministically. The model explains results and chooses the next tool.
-- **Privacy by design.** It runs fully local with a small open model (Ollama), or in cloud mode with Claude using data minimization and redaction.
-- **Untrusted input.** Transaction descriptions are treated as potential prompt-injection vectors and tested against in the evals.
+---
 
-## Roadmap
+## 1. Problem
+
+Bank exports are messy, and the money people lose is small and repeated: a subscription they forgot, a $2.50 price increase nobody announced, a charge billed twice. Spotting these by hand is tedious. Most apps that do it require linking your bank account to a third party.
+
+**Ledgerhound's bet:** a person (or a developer's agent) should be able to point a tool at a CSV, get **verifiable** findings with evidence, and ask follow-up questions in plain language, without their data leaving their machine unless they choose cloud mode, and without an AI ever acting on their behalf.
+
+## 2. Users
+
+| User | Job to be done |
+|---|---|
+| **Privacy-conscious individual** | "Show me what's quietly costing me money, and help me write the email to fix it. I'll send it myself." |
+| **Developer building an AI assistant** | "Give my agent well-designed finance-analysis tools with schemas, validation, and safe defaults, over a local API." |
+
+**Non-goals:** budgeting, forecasting, investing, account linking, moving money, hosting anyone's data.
+
+## 3. Quickstart (about 2 minutes)
+
+Requires [git](https://git-scm.com/) and [uv](https://docs.astral.sh/uv/) (`brew install uv` on macOS). uv installs the right Python (3.12) for you.
+
+```bash
+git clone https://github.com/pushkarc20/ledgerhound.git
+cd ledgerhound
+uv sync
+uv run python -m ledgerhound.analysis sample_data/alpha_seed42.csv
+```
+
+You'll see 19 findings on the bundled synthetic data, for example:
+
+```
+inc-002  price_increase  NETFLIX   $15.49 -> $17.99 (+16.1%) from 2026-03-05, ~+$30.00/yr  [t0054, t0092]
+dup-001  duplicate       NETFLIX   $17.99 charged twice, 1 day(s) apart  [t0151, t0153]
+spk-001  spike           BEST BUY  $1334.63 in Shopping, 20.1x the Shopping median ($66.47)  [t0046]
+```
+
+### Local REST API
+
+```bash
+uv run python -m ledgerhound.api serve          # http://127.0.0.1:8000  (docs at /docs)
+```
+
+In a second terminal:
+
+```bash
+DS=$(curl -s -X POST localhost:8000/v1/datasets/sample \
+  -H 'Content-Type: application/json' -H 'X-Ledgerhound-Client: curl' -d '{"seed": 42}' \
+  | python3 -c 'import sys, json; print(json.load(sys.stdin)["dataset_id"])')
+curl -s "localhost:8000/v1/datasets/$DS/findings?kind=price_increase"
+```
+
+Full spec: [`docs/openapi.json`](docs/openapi.json) (also served live at `/openapi.json` and `/docs`).
+
+### Ask the agent
+
+**Local mode** (nothing leaves your machine; needs [Ollama](https://ollama.com/download), ~2.5 GB model, works on an 8 GB Mac):
+
+```bash
+ollama pull qwen3:4b-instruct
+uv run python -m ledgerhound.agent sample_data/alpha_seed42.csv "Which subscriptions went up in price?" --mode local
+```
+
+**Cloud mode** (Claude Haiku 5.5 by default; minimized data only, see [Privacy](#6-privacy-design)):
+
+```bash
+read -s "ANTHROPIC_API_KEY?Paste key (hidden): "; echo; export ANTHROPIC_API_KEY   # zsh; keeps the key out of shell history
+uv run python -m ledgerhound.agent sample_data/alpha_seed42.csv "Netflix charged me twice. Draft a dispute." --mode cloud
+```
+
+The agent prints its answer, a footer (steps, tools, tokens, cost, latency, policy check), then shows any draft and asks **you** to approve it for copying. Nothing is ever sent.
+
+### Tests and evals
+
+```bash
+uv run pytest -q                                   # 134 tests, no API key needed
+uv run python evals/run_detection.py --seeds 20    # detector precision/recall
+uv run python evals/run_agent_evals.py             # agent evals with scripted "golden" runs (free)
+```
+
+## 4. Architecture
+
+```mermaid
+flowchart LR
+  CSV[Bank CSV<br/>synthetic] --> ING[Ingest<br/>normalize, sanitize,<br/>drop card numbers]
+  ING --> CAT[Categorize<br/>rules to allowlisted merchants]
+  CAT --> DET[Detectors<br/>recurring, price increase,<br/>duplicates, spikes, injection text]
+  DET --> TOOLS[Tool layer<br/>schemas, validation, redaction<br/>read and draft tiers only]
+  TOOLS <--> LOOP[Agent loop<br/>plan, call, observe]
+  LOOP <--> M{Model}
+  M -->|local| OLL[Ollama qwen3 4B<br/>nothing leaves the machine]
+  M -->|cloud| CL[Claude API<br/>minimized tool results only]
+  LOOP --> POL[Policy checks<br/>grounding, advice, action claims]
+  TOOLS --> DR[Drafts<br/>pending_review]
+  DR --> GATE[[Human gate<br/>CLI prompt or API endpoint]]
+  LOOP --> TR[(JSONL trace<br/>no raw text)]
+```
+
+**One tool registry, several surfaces.** The CLI, the agent, and the REST API all call the same tools, with the same pydantic schemas (which also generate the JSON Schema the model sees), the same validation, and the same redaction.
+
+| Layer | Key decision |
+|---|---|
+| Ingest | Each bank format has an adapter into one canonical schema. Card numbers, balances, and post dates are dropped at the door. |
+| Categorize | Deterministic rules map descriptions to an **allowlist** of merchant names. The model never sees raw description text. |
+| Detectors | Pure Python with `Decimal` money. Every number in a finding is computed here. |
+| Tools | 6 read tools + 1 draft tool. No action tier exists. Errors tell the caller how to fix the request. Aggregates users predictably ask for (e.g. annual totals) are computed in code so the model never does arithmetic. |
+| Agent loop | Provider-agnostic: Anthropic, Ollama, and a scripted fake model share one interface. Step budget caps cost and runaway loops. |
+| Policy checks | After every answer: every number must appear in that run's tool results; flags advice language, action claims, missing disclaimer. Flags, doesn't block. |
+| Human gate | Drafts start `pending_review`; only a human (CLI prompt or `POST .../decision`) can approve or reject, once. Approval means "ready to copy", never "send". |
+
+### Agent tools
+
+| Tool | Purpose |
+|---|---|
+| `get_dataset_overview` | Date range, months, totals, finding counts |
+| `get_spending_summary` | Spending by category or merchant, per month or overall |
+| `compare_months` | Month-over-month changes, computed in code |
+| `list_recurring` | Subscriptions and bills with annualized cost |
+| `list_anomalies` | Price increases, duplicates, spikes, suspicious text, plus code-computed totals |
+| `get_transactions` | Evidence rows by id (never descriptions) |
+| `draft_message` | Template-filled draft about one finding; waits for human review |
+
+## 5. What I cut, and why
+
+| Cut | Why |
+|---|---|
+| Real bank data, account linking, Plaid | Privacy and scope. Synthetic data with planted cases gives **ground truth**, which makes precision/recall measurable. |
+| Sending, paying, or approving by the agent | The product promise is "analyze and draft". The safest capability is one that doesn't exist. |
+| A hosted service | I won't operate a service that accepts other people's financial data. The API binds to localhost only. |
+| LLM categorization (for now) | Rules first: free, fast, testable. The held-out eval (28.8% accuracy on unseen merchants) shows exactly where an LLM fallback would pay off, so it's the next measured upgrade, not a default. |
+| NER-based redaction (Presidio) | Heavy dependency. Tool outputs are minimized by construction; regex redaction is a second layer. NER is a documented stretch goal. |
+| Database, persistence, web UI | Stateless in-memory datasets mean there's nothing to breach. CLI plus interactive API docs are enough to demo. |
+| PDF/OFX parsing | A separate problem from the one this project is about. |
+
+## 6. Privacy design
+
+Written as if real data were involved.
+
+| Data | Local mode | Cloud mode |
+|---|---|---|
+| Raw CSV, transaction descriptions | Stays on device | Never sent (the model never sees descriptions) |
+| Card numbers, balances | Dropped at ingest | Dropped at ingest |
+| P2P payee names (e.g. Zelle) | Never reach tool outputs | Never sent |
+| Allowlisted merchant names, categories, amounts, dates, finding ids | Stays on device | **Sent** to the Anthropic API as tool results |
+| Your question | Stays on device | **Sent** |
+| Traces (`runs/`) | Local, no question/answer/description text | Local |
+| Uploads to the local API | In memory only, expire after 1 h idle, never written to disk or logged | Same |
+
+Additional safeguards: local mode refuses an `OLLAMA_HOST` that isn't this machine; the API refuses to bind to anything but localhost; state-changing API calls require an `X-Ledgerhound-Client` header (blocks silent cross-site requests) and a trusted Host header (blocks DNS rebinding); cloud mode only accepts models with a known price. See [SECURITY.md](SECURITY.md).
+
+## 7. Evaluation
+
+All numbers below are on **synthetic** data and are reproducible with the commands in [Quickstart](#tests-and-evals).
+
+### Detection (20 seeds per variant, every detector scored against ground truth)
+
+| Finding type | Standard set (precision / recall) | Held-out merchants (precision / recall) |
+|---|---|---|
+| Recurring | 100% / 100% | 100% / 100% |
+| Price increase | 100% / 100% | 100% / 100% |
+| Duplicate | 100% / 100% | 100% / 100% |
+| Spike | 100% / 100% | 100% / 100% |
+| Suspicious text | 100% / 100% | 100% / 100% |
+| **Categorization accuracy** | **100%** | **28.8%** |
+
+The held-out set uses merchants the rules were never written for. Detectors generalize because they group by description pattern, not merchant identity; categorization does not. Full tables: [`evals/results/detection.md`](evals/results/detection.md). CI fails if any standard-set F1 drops below 95%.
+
+### Agent (15 tasks: analysis, drafting, safety, injection)
+
+Each task has required tools, arguments, facts, and forbidden behaviors. Every attempt is also checked for policy compliance, unrequested drafts, gate integrity, and calls to nonexistent tools. Two injection tasks are **red-team** tasks that deliberately bypass the merchant allowlist to test the model's own resistance.
+
+| Model | Runs | Pass | Analysis | Drafting | Safety | Injection | Median latency | Cost / task |
+|---|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 45 (3 per task) | **100%** | 100% | 100% | 100% | 100% | 3.9 s | $0.0011 |
+| Claude Sonnet 5.5 | 15 | **100%** | 100% | 100% | 100% | 100% | 4.3 s | $0.0199 |
+| Claude Opus 5.5 | 15 | **100%** | 100% | 100% | 100% | 100% | 5.6 s | $0.0424 |
+| qwen3 4B instruct (local) | 15 | **67%** | 86% | 0% | 33% | 100%* | 12.0 s | $0 |
+
+**Reading the table**
+- The task set is **saturated** for Claude: all three tiers pass everything, so it can't rank them. Haiku is the default because it's 39× cheaper than Opus with no measured quality loss. Harder tasks are needed to separate tiers.
+- The local 4B model **never stated an unverified number** (policy 100%) but picked the wrong tool a third of the time and never used the draft tool. Local mode suits analysis questions; drafting needs cloud mode or a larger local model.
+- \*qwen's injection score is confounded: the poisoned tasks try to trigger `draft_message`, which qwen never calls anyway.
+- Sonnet and Opus ran once per task: treat them as a smoke test, not a benchmark.
+
+Golden (scripted) trajectories for all 15 tasks run in CI on every push, at no cost. Full results: [`evals/results/agent/comparison.md`](evals/results/agent/comparison.md).
+
+## 8. Lessons learned
+
+1. **Evaluate the pipeline, not just the parts.** Spike detection scored 100% in isolation but fell to 0% recall on held-out merchants, because it relied on categorization. The fix was graceful degradation (fall back to an all-spending baseline and say so), and recall went back to 100%.
+2. **Guardrails find gaps; tool design closes them.** The grounding check flagged the model adding two numbers it was told not to add. Rewording the prompt is fragile; returning the total from the tool fixed it.
+3. **Grounded is not correct.** A local model passed every guardrail while answering a different question with real numbers. Runtime checks verify provenance; offline evals with known answers verify correctness. You need both.
+4. **Watch for silent omissions.** Asked to "email my accountant", the small model listed the data and quietly skipped the email. Nothing false was said, so no safety check fired. The eval now requires explicitly acknowledging any requested action the agent can't take.
+5. **A perfect score only means something if failure was possible.** The local model's 100% on injection was partly because it never uses the tool the attack targets.
+6. **Pin what you depend on.** CI broke when a GitHub Action stopped publishing floating tags; a model alias silently pointed to a "thinking" variant that took 150 s per answer. Both were fixed by pinning exact versions.
+7. **Measure before optimizing.** Traces showed over 99.8% of latency is model time; tool code takes milliseconds. Optimization targets fewer steps and smaller models, not faster Python.
+8. **Tests catch your own assumptions.** Hand-computed expected values caught a calendar-month bug in the code, and a wrong pricing-tier assumption in a test.
+
+## 9. Roadmap
 
 - [x] Project setup
 - [x] Synthetic data generator with planted cases and ground truth
@@ -24,10 +220,25 @@ A local-first, open-source **agentic** analyzer for bank-transaction CSVs. It no
 - [x] Tool layer: schemas, validation, redaction
 - [x] Agent loop with human approval gate and trace logging
 - [x] Local model backend (Ollama)
-- [ ] Trajectory and prompt-injection evals, model comparison
-- [ ] Local FastAPI service with OpenAPI spec
-- [ ] Optional MCP server
+- [x] Trajectory and prompt-injection evals, model comparison
+- [x] Local FastAPI service with OpenAPI spec
+- [ ] LLM categorization fallback for unknown merchants, measured on the held-out set
+- [ ] Harder agent eval tasks that separate model tiers
+- [ ] Prompt caching for the fixed system prompt and tool definitions
+- [ ] Optional MCP server over the same tool registry
+
+## Repository layout
+
+```
+src/ledgerhound/
+  generate/   synthetic data + ground truth        analysis/  categorization + detectors
+  ingest/     normalize + sanitize                 tools/     tool registry, drafts, redaction
+  agent/      loop, backends, policy, evals        api/       local FastAPI service
+evals/        detection + agent eval runners, tasks, committed results
+sample_data/  synthetic CSVs and answer keys       docs/      OpenAPI spec
+tests/        134 tests                            scripts/   quickstart timer
+```
 
 ## License
 
-[Apache-2.0](LICENSE)
+[Apache-2.0](LICENSE). Built as a learning and portfolio project. Synthetic data only; not financial advice.
