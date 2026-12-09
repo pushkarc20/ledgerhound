@@ -1,0 +1,19 @@
+{
+  "model": "claude-haiku-5-5",
+  "datasets": 5,
+  "transactions": 1483,
+  "accuracy_rules_only": 0.2846,
+  "accuracy_with_llm": 0.9467,
+  "fragments_sent_per_dataset": 19.0,
+  "calls": 5,
+  "input_tokens": 5685,
+  "output_tokens": 3053,
+  "rejected_assignments": 0,
+  "total_cost_usd": 0.002095,
+  "cost_per_1000_txns_usd": 0.001413,
+  "median_latency_ms_per_dataset": 2487,
+  "wrong_assignments": {
+    "KROGER FUEL CTR: Transport (expected Groceries)": 46,
+    "WAL MART: Groceries (expected Shopping)": 33
+  }
+}

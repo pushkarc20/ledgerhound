@@ -5,11 +5,15 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from decimal import Decimal
 from pathlib import Path
 
+from ..analysis.llm_categorize import apply_llm_categories
+from ..ingest import read_transactions
 from ..tools import AnalysisContext
 from .backends import AnthropicBackend, OllamaBackend, is_local_host
 from .loop import run_agent
+from .pricing import cost_usd
 from .trace import Tracer
 
 CLOUD_NOTICE = (
@@ -83,16 +87,26 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--max-steps", type=int, default=8)
     parser.add_argument("--no-trace", action="store_true", help="do not write a trace file")
     parser.add_argument("--allow-remote-ollama", action="store_true", help="permit an OLLAMA_HOST that is not this machine")
+    parser.add_argument("--llm-categorize", action="store_true",
+                        help="ask the model to categorize merchants the rules don't know (sends letters-only merchant fragments)")
     args = parser.parse_args(argv)
 
     model = args.model or (
         os.environ.get("LEDGERHOUND_CLOUD_MODEL", "claude-haiku-5-5") if args.mode == "cloud"
         else os.environ.get("LEDGERHOUND_LOCAL_MODEL", "qwen3:4b-instruct")
     )
-    ctx = AnalysisContext.from_csv(args.csv)
     backend = _build_backend(args.mode, model, args.allow_remote_ollama)
     tracer = Tracer(None if args.no_trace else Path("runs"))
+    txns = read_transactions(args.csv)
     try:
+        if args.llm_categorize:
+            cost_fn = (lambda i, o: Decimal(0)) if backend.local else (lambda i, o: cost_usd(model, i, o))
+            txns, cat = apply_llm_categories(txns, backend, cost_fn)
+            tracer.event("llm_categorize", fragments_sent=cat.keys_sent, txns_recategorized=cat.txns_recategorized,
+                         rejected_assignments=cat.rejected_assignments, cost_usd=str(cat.cost_usd))
+            print(f"LLM categorization: sent {cat.keys_sent} merchant name fragments (letters only; no amounts, dates, or descriptions); "
+                  f"recategorized {cat.txns_recategorized} transactions.", file=sys.stderr)
+        ctx = AnalysisContext(txns)
         result = run_agent(ctx, args.question, backend, max_steps=args.max_steps, tracer=tracer)
     except Exception as e:
         message = _explain(e, args.mode, model)

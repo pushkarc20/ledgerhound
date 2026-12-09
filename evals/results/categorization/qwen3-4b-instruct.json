@@ -1,0 +1,20 @@
+{
+  "model": "qwen3:4b-instruct",
+  "datasets": 3,
+  "transactions": 890,
+  "accuracy_rules_only": 0.2719,
+  "accuracy_with_llm": 0.8933,
+  "fragments_sent_per_dataset": 19.0,
+  "calls": 3,
+  "input_tokens": 1806,
+  "output_tokens": 1032,
+  "rejected_assignments": 0,
+  "total_cost_usd": 0.0,
+  "cost_per_1000_txns_usd": 0.0,
+  "median_latency_ms_per_dataset": 15093,
+  "wrong_assignments": {
+    "SQ SWEETGREEN: Groceries (expected Dining)": 36,
+    "KROGER FUEL CTR: Transport (expected Groceries)": 31,
+    "WALMART COM: Housing (expected Shopping)": 28
+  }
+}

@@ -10,7 +10,7 @@
 |---|---|
 | Interfaces | Python package + CLI, local REST API (OpenAPI), MCP server for AI apps, agent in local (Ollama) or cloud (Claude) mode |
 | Safety model | Read-only tools, no action capability, human approval gate, numbers computed by code, injection-resistant by design |
-| Quality | 141 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
+| Quality | 147 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
 | Time to first API call | ~4 s from `git clone` on a warm machine (measured by `scripts/time_quickstart.sh`) |
 | Cost per agent question | ~$0.001 on Claude Haiku 5.5; $0 locally |
 
@@ -85,6 +85,13 @@ uv run python -m ledgerhound.agent sample_data/alpha_seed42.csv "Netflix charged
 
 The agent prints its answer, a footer (steps, tools, tokens, cost, latency, policy check), then shows any draft and asks **you** to approve it for copying. Nothing is ever sent.
 
+**Optional: categorize merchants the rules don't know.** Add `--llm-categorize` to either mode. Only letter-only merchant fragments of transactions the rules couldn't categorize are sent (no amounts, dates, or descriptions), and answers are restricted to the fixed category list:
+
+```bash
+uv run python -m ledgerhound.generate --holdout --format alpha --out /tmp/holdout
+uv run python -m ledgerhound.agent /tmp/holdout/alpha_seed42_holdout.csv "What did I spend the most on by category?" --mode local --llm-categorize
+```
+
 ### Use it from Claude Desktop or any MCP host
 
 Ledgerhound's tools are also available as an [MCP](https://modelcontextprotocol.io) server, the same registry over a standard protocol:
@@ -105,7 +112,7 @@ AI hosts can analyze and draft, but there is no approval step over MCP: drafts a
 ### Tests and evals
 
 ```bash
-uv run pytest -q                                   # 141 tests, no API key needed
+uv run pytest -q                                   # 147 tests, no API key needed
 uv run python evals/run_detection.py --seeds 20    # detector precision/recall
 uv run python evals/run_agent_evals.py             # agent evals with scripted "golden" runs (free)
 ```
@@ -159,7 +166,7 @@ flowchart LR
 | Real bank data, account linking, Plaid | Privacy and scope. Synthetic data with planted cases gives **ground truth**, which makes precision/recall measurable. |
 | Sending, paying, or approving by the agent | The product promise is "analyze and draft". The safest capability is one that doesn't exist. |
 | A hosted service | I won't operate a service that accepts other people's financial data. The API binds to localhost only. |
-| LLM categorization (for now) | Rules first: free, fast, testable. The held-out eval (28.8% accuracy on unseen merchants) shows exactly where an LLM fallback would pay off, so it's the next measured upgrade, not a default. |
+| LLM categorization as the default | Rules first: free, fast, testable. An LLM fallback for rule misses is **opt-in** (`--llm-categorize`) because it adds a data flow; when used, it lifts held-out accuracy from 28.5% to 94.7% (see [Evaluation](#7-evaluation)). |
 | NER-based redaction (Presidio) | Heavy dependency. Tool outputs are minimized by construction; regex redaction is a second layer. NER is a documented stretch goal. |
 | Database, persistence, web UI | Stateless in-memory datasets mean there's nothing to breach. CLI plus interactive API docs are enough to demo. |
 | PDF/OFX parsing | A separate problem from the one this project is about. |
@@ -175,6 +182,7 @@ Written as if real data were involved.
 | P2P payee names (e.g. Zelle) | Never reach tool outputs | Never sent |
 | Allowlisted merchant names, categories, amounts, dates, finding ids | Stays on device | **Sent** to the Anthropic API as tool results |
 | Your question | Stays on device | **Sent** |
+| Merchant name fragments of rule misses (letters only, deduplicated; only with `--llm-categorize`) | Stays on device | **Sent** (about 19 short strings per dataset); suspicious-text rows are never sent |
 | Traces (`runs/`) | Local, no question/answer/description text | Local |
 | Uploads to the local API | In memory only, expire after 1 h idle, never written to disk or logged | Same |
 
@@ -196,6 +204,15 @@ All numbers below are on **synthetic** data and are reproducible with the comman
 | **Categorization accuracy** | **100%** | **28.8%** |
 
 The held-out set uses merchants the rules were never written for. Detectors generalize because they group by description pattern, not merchant identity; categorization does not. Full tables: [`evals/results/detection.md`](evals/results/detection.md). CI fails if any standard-set F1 drops below 95%.
+
+### Categorization fallback (held-out merchants)
+
+| Model | Datasets | Rules only | Rules + LLM | Data sent per dataset | Latency per dataset | Cost per 1,000 transactions |
+|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 5 | 28.5% | **94.7%** | 19 letter-only fragments, 1 call | 2.5 s | $0.0014 |
+| qwen3 4B instruct (local) | 3 | 27.2% | **89.3%** | nothing leaves the machine | 15.1 s | $0 |
+
+**Error analysis.** Haiku's most common "mistakes" are debatable labels in my own answer key: `KROGER FUEL CTR` labeled Groceries (Haiku said Transport, arguably right) and `WAL MART` (Groceries vs Shopping). Together they account for essentially all of its remaining gap. I left the labels unchanged rather than adjust the answer key after seeing model output. qwen's mistakes are genuine (a salad chain as Groceries, Walmart.com as Housing). Note the contrast with the agent evals: the same small model that passed 67% of multi-step tasks reaches 89% on this narrow, constrained, single-call task. Full results: [`evals/results/categorization/comparison.md`](evals/results/categorization/comparison.md).
 
 ### Agent (15 tasks: analysis, drafting, safety, injection)
 
@@ -227,6 +244,7 @@ Golden (scripted) trajectories for all 15 tasks run in CI on every push, at no c
 7. **Measure before optimizing.** Traces showed over 99.8% of latency is model time; tool code takes milliseconds. Optimization targets fewer steps and smaller models, not faster Python.
 8. **Tests catch your own assumptions.** Hand-computed expected values caught a calendar-month bug in the code, and a wrong pricing-tier assumption in a test.
 9. **Over MCP, you don't own the loop, and tool outputs are your strongest prompt.** In Claude Desktop the tools worked, but the host's model added two numbers my own guardrail would have flagged, because that guardrail only runs inside my agent. And it kept telling users to "approve" drafts until I changed the tool's own result text: server-level instructions alone didn't change its behavior. Protections that must hold for any caller live in the tools: capabilities that don't exist, minimized outputs, and result text written for that surface.
+10. **Read the errors before trusting the number, and match the model to the task.** The categorization fallback scored 94.7%, but its top "mistakes" were wrong or debatable labels in my own answer key (a gas-station charge I had labeled groceries). And the same small local model that passed 67% of multi-step agent tasks scored 89% on a narrow, constrained classification task, which argues for routing by task (local for classification, cloud for reasoning) rather than choosing one model for everything.
 
 ## 9. Roadmap
 
@@ -240,7 +258,8 @@ Golden (scripted) trajectories for all 15 tasks run in CI on every push, at no c
 - [x] Local model backend (Ollama)
 - [x] Trajectory and prompt-injection evals, model comparison
 - [x] Local FastAPI service with OpenAPI spec
-- [ ] LLM categorization fallback for unknown merchants, measured on the held-out set
+- [x] LLM categorization fallback for unknown merchants, measured on the held-out set
+- [ ] Route by task: local model for categorization, cloud model for multi-step reasoning
 - [ ] Harder agent eval tasks that separate model tiers
 - [ ] Prompt caching for the fixed system prompt and tool definitions
 - [x] MCP server over the same tool registry
@@ -255,7 +274,7 @@ src/ledgerhound/
 mcp_server.py  MCP server over the same tools
 evals/        detection + agent eval runners, tasks, committed results
 sample_data/  synthetic CSVs and answer keys       docs/      OpenAPI spec
-tests/        141 tests                            scripts/   quickstart timer
+tests/        147 tests                            scripts/   quickstart timer
 ```
 
 ## License
