@@ -6,7 +6,7 @@ Sections per release: `Breaking`, `Added`, `Changed`, `Deprecated`, `Removed`, `
 
 ## [Unreleased]
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-12-30
 
 First release.
 
