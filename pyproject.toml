@@ -11,6 +11,7 @@ dependencies = [
     "anthropic>=2.18.0",
     "faker>=40.69.0",
     "fastapi[standard]>=0.166.0",
+    "httpx>=0.28",
     "mcp>=2.3.0",
     "ollama>=0.6.5",
     "pydantic>=2.14.4",
@@ -25,8 +26,25 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "datamodel-code-generator>=0.118.0",
     "pytest>=9.2.0",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# Generates the client SDK's typed models from the API spec: `uv run datamodel-codegen`
+[tool.datamodel-codegen]
+input = "docs/openapi.json"
+input-file-type = "openapi"
+output = "src/ledgerhound/client/models.py"
+output-model-type = "pydantic_v2.BaseModel"
+target-python-version = "3.12"
+use-standard-collections = true
+use-union-operator = true
+enum-field-as-literal = "all"
+field-constraints = true
+use-annotated = true
+disable-timestamp = true
+formatters = ["builtin"]
+custom-file-header = "# GENERATED from docs/openapi.json by `uv run datamodel-codegen`. Do not edit by hand."

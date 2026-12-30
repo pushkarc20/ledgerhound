@@ -156,6 +156,19 @@ class AgentRunResponse(BaseModel):
     drafts_created: list[DraftView]
 
 
+class FindingView(BaseModel):
+    finding_id: str
+    kind: Literal["recurring", "price_increase", "duplicate", "spike", "suspicious_text"]
+    merchant: str
+    txn_ids: list[str]
+    details: dict[str, Any] = Field(description="Code-computed numbers and evidence. Keys depend on the kind.")
+
+
+class FindingsResponse(BaseModel):
+    count: int
+    findings: list[FindingView]
+
+
 class DecisionRequest(_Strict):
     decision: Literal["approved_for_copy", "rejected"]
 
@@ -268,11 +281,11 @@ def create_app(
             raise ApiError(404, "unknown_dataset", "No dataset with that id.")
         return Response(status_code=204)
 
-    @app.get("/v1/datasets/{dataset_id}/findings", tags=["analysis"], summary="Detector findings, with evidence and code-computed numbers")
-    def findings(dataset_id: str, kind: Literal["all", "recurring", "price_increase", "duplicate", "spike", "suspicious_text"] = "all") -> dict:
+    @app.get("/v1/datasets/{dataset_id}/findings", response_model=FindingsResponse, tags=["analysis"], summary="Detector findings, with evidence and code-computed numbers")
+    def findings(dataset_id: str, kind: Literal["all", "recurring", "price_increase", "duplicate", "spike", "suspicious_text"] = "all") -> FindingsResponse:
         ctx = _entry(dataset_id).ctx
         items = [f.as_dict() for f in ctx.findings if kind in ("all", f.kind)]
-        return redact_value({"count": len(items), "findings": items})
+        return FindingsResponse(**redact_value({"count": len(items), "findings": items}))
 
     @app.post("/v1/datasets/{dataset_id}/tools/{tool_name}", response_model=ToolResponse, dependencies=client_header, tags=["analysis"],
               summary="Call any tool by name, with the same validation the agent gets")

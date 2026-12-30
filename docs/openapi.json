@@ -517,9 +517,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Findings V1 Datasets  Dataset Id  Findings Get"
+                  "$ref": "#/components/schemas/FindingsResponse"
                 }
               }
             }
@@ -1378,6 +1376,72 @@
           "error"
         ],
         "title": "ErrorResponse"
+      },
+      "FindingView": {
+        "properties": {
+          "finding_id": {
+            "type": "string",
+            "title": "Finding Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "recurring",
+              "price_increase",
+              "duplicate",
+              "spike",
+              "suspicious_text"
+            ],
+            "title": "Kind"
+          },
+          "merchant": {
+            "type": "string",
+            "title": "Merchant"
+          },
+          "txn_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Txn Ids"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details",
+            "description": "Code-computed numbers and evidence. Keys depend on the kind."
+          }
+        },
+        "type": "object",
+        "required": [
+          "finding_id",
+          "kind",
+          "merchant",
+          "txn_ids",
+          "details"
+        ],
+        "title": "FindingView"
+      },
+      "FindingsResponse": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingView"
+            },
+            "type": "array",
+            "title": "Findings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "findings"
+        ],
+        "title": "FindingsResponse"
       },
       "Health": {
         "properties": {

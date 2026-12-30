@@ -67,6 +67,27 @@ curl -s "localhost:8000/v1/datasets/$DS/findings?kind=price_increase"
 
 Full spec: [`docs/openapi.json`](docs/openapi.json) (also served live at `/openapi.json` and `/docs`).
 
+### Python SDK
+
+The same calls as typed Python, with the API server still running:
+
+```python
+from ledgerhound.client import Ledgerhound
+
+with Ledgerhound() as lh:                                  # http://127.0.0.1:8000
+    ds = lh.create_sample_dataset(seed=42)
+    for f in lh.findings(ds.dataset_id, kind="price_increase"):
+        print(f.merchant, f.details["old_amount"], "->", f.details["new_amount"])
+```
+
+Or run [`examples/sdk_quickstart.py`](examples/sdk_quickstart.py). If port 8000 is taken, start the server with `--port 8001` and set `LEDGERHOUND_URL=http://127.0.0.1:8001`. What the SDK does for you:
+
+- **Typed responses.** Models are generated from `docs/openapi.json` (`uv run datamodel-codegen`), and a test regenerates them and fails if they drift from the spec.
+- **Typed errors.** Every API error becomes an exception you can catch by meaning (`NotFoundError`, `ConflictError`, `ModelBackendError`, ...), each with the API's stable `code`. If the server isn't running, the error tells you the command to start it.
+- **Safe defaults.** It sends the required client header, refuses to talk to any server that isn't this machine, gives agent runs a longer timeout, and validates arguments before sending them.
+- **A human gate in the signature.** `decide_draft(...)` requires `confirmed_by_human=True`, so wiring an AI agent's output straight to approval is a visible, deliberate act.
+- **Lightweight.** Importing it doesn't load the agent, the model SDKs or the web server.
+
 ### Ask the agent
 
 **Local mode** (nothing leaves your machine; needs [Ollama](https://ollama.com/download), ~2.5 GB model, works on an 8 GB Mac):
@@ -247,6 +268,7 @@ Golden (scripted) trajectories for all 15 tasks run in CI on every push, at no c
 8. **Tests catch your own assumptions.** Hand-computed expected values caught a calendar-month bug in the code, and a wrong pricing-tier assumption in a test.
 9. **Over MCP, you don't own the loop, and tool outputs are your strongest prompt.** In Claude Desktop the tools worked, but the host's model added two numbers my own guardrail would have flagged, because that guardrail only runs inside my agent. And it kept telling users to "approve" drafts until I changed the tool's own result text: server-level instructions alone didn't change its behavior. Protections that must hold for any caller live in the tools: capabilities that don't exist, minimized outputs, and result text written for that surface.
 10. **Read the errors before trusting the number, and match the model to the task.** The categorization fallback scored 94.7%, but its top "mistakes" were wrong or debatable labels in my own answer key (a gas-station charge I had labeled groceries). And the same small local model that passed 67% of multi-step agent tasks scored 89% on a narrow, constrained classification task, which argues for routing by task (local for classification, cloud for reasoning) rather than choosing one model for everything.
+11. **An SDK is a contract, so generate it and test it.** Writing the SDK exposed a gap the raw API hid: the findings endpoint returned an untyped dict, so the spec couldn't say what a finding looks like. Typing that response first made the generated models useful. Hand-written ergonomics (typed errors, defaults, the human-gate argument) sit on top of generated types, and drift tests on both the spec and the models keep the API, the docs and the SDK in sync.
 
 ## 9. Roadmap
 
@@ -265,6 +287,7 @@ Golden (scripted) trajectories for all 15 tasks run in CI on every push, at no c
 - [ ] Harder agent eval tasks that separate model tiers
 - [x] Prompt caching for the fixed system prompt and tool definitions
 - [x] MCP server over the same tool registry
+- [x] Typed Python SDK, generated from the OpenAPI spec
 
 ## Repository layout
 
@@ -273,10 +296,12 @@ src/ledgerhound/
   generate/   synthetic data + ground truth        analysis/  categorization + detectors
   ingest/     normalize + sanitize                 tools/     tool registry, drafts, redaction
   agent/      loop, backends, policy, evals        api/       local FastAPI service
+  client/     typed Python SDK (models generated from the spec)
 mcp_server.py  MCP server over the same tools
 evals/        detection + agent eval runners, tasks, committed results
 sample_data/  synthetic CSVs and answer keys       docs/      OpenAPI spec
-tests/        152 tests                            scripts/   quickstart timer
+tests/        166 tests                            scripts/   quickstart timer
+examples/     SDK quickstart
 ```
 
 ## License
