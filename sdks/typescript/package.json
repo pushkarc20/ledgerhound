@@ -3,13 +3,27 @@
   "version": "0.1.0",
   "description": "Typed TypeScript client for the Ledgerhound local API (synthetic data only, analysis only).",
   "license": "Apache-2.0",
-  "repository": { "type": "git", "url": "git+https://github.com/pushkarc20/ledgerhound.git", "directory": "sdks/typescript" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pushkarc20/ledgerhound.git",
+    "directory": "sdks/typescript"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
-  "files": ["dist", "README.md"],
-  "engines": { "node": ">=18" },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "generate": "openapi-typescript ../../docs/openapi.json -o src/schema.ts",
     "check:generated": "openapi-typescript ../../docs/openapi.json -o .schema-check.ts && node -e \"const fs=require('fs');const a=fs.readFileSync('src/schema.ts','utf8'),b=fs.readFileSync('.schema-check.ts','utf8');fs.rmSync('.schema-check.ts');if(a!==b){console.error('SDK types drifted from docs/openapi.json. Run: npm run generate');process.exit(1)}\"",

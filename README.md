@@ -10,7 +10,7 @@
 |---|---|
 | Interfaces | Local web app, Python package + CLI, local REST API (OpenAPI), typed Python and TypeScript SDKs, MCP server for AI apps; agent in local (Ollama), cloud (Claude), or routed mode |
 | Safety model | Read-only tools, no action capability, human approval gate, numbers computed by code, injection-resistant by design |
-| Quality | 198 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
+| Quality | 219 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
 | Time to first API call | ~4 s from `git clone` on a warm machine (measured by `scripts/time_quickstart.sh`) |
 | Cost per agent question | ~$0.001 on Claude Haiku 5.5; $0 locally |
 
@@ -116,6 +116,8 @@ const ds = await lh.createSampleDataset({ seed: 42 });
 const increases = await lh.findings(ds.dataset_id, "price_increase");
 ```
 
+**One version, and no silent breaking changes.** The API spec and both SDKs share one version number (`uv run python scripts/version.py bump X.Y.Z` writes it everywhere). CI compares the spec with the last release and fails on a breaking change, such as a removed field or a new required parameter, unless the version signals it and [`CHANGELOG.md`](CHANGELOG.md) lists it under Breaking. The rules are in [`docs/versioning.md`](docs/versioning.md).
+
 **Both SDKs are tested against each other.** `uv run python conformance/run.py` starts a server and runs one scenario through each SDK: sample data, findings, a tool call, a draft, the human gate, and four error cases. It fails unless both transcripts are identical. See [`sdks/typescript/README.md`](sdks/typescript/README.md).
 
 ### Ask the agent
@@ -171,7 +173,7 @@ AI hosts can analyze and draft, but there is no approval step over MCP: drafts a
 ### Tests and evals
 
 ```bash
-uv run pytest -q                                   # 198 tests, no API key needed
+uv run pytest -q                                   # 219 tests, no API key needed
 uv run python evals/run_detection.py --seeds 20    # detector precision/recall
 uv run python evals/run_agent_evals.py             # agent evals with scripted "golden" runs (free)
 ```
@@ -343,6 +345,7 @@ Routing categorization locally saves only $0.0004 per dataset, so the reason to 
 - [x] MCP server over the same tool registry
 - [x] Typed Python SDK, generated from the OpenAPI spec
 - [x] TypeScript SDK from the same spec, with a cross-SDK conformance test
+- [x] One version for API and SDKs, changelog, and a breaking-change check against the last release
 - [x] Local web app with the approval gate as a real UI
 
 ## Repository layout
@@ -357,10 +360,12 @@ src/ledgerhound/
 mcp_server.py  MCP server over the same tools
 evals/        detection + agent eval runners, tasks, committed results
 sample_data/  synthetic CSVs and answer keys       docs/      OpenAPI spec, screenshot
-tests/        198 tests                            scripts/   quickstart timer
+tests/        219 tests
 examples/     SDK quickstart
 sdks/typescript/  TypeScript SDK (types generated from the spec)
 conformance/  one scenario run through both SDKs, transcripts must match
+scripts/      version bump + check, API compatibility check, quickstart timer
+CHANGELOG.md  per-release changes (docs/versioning.md: the compatibility promise)
 ```
 
 ## License
