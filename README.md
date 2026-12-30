@@ -113,6 +113,12 @@ uv run python -m ledgerhound.generate --holdout --format alpha --out /tmp/holdou
 uv run python -m ledgerhound.agent /tmp/holdout/alpha_seed42_holdout.csv "What did I spend the most on by category?" --mode local --llm-categorize
 ```
 
+**Routed mode** (the best of both, chosen from the evals): merchant categorization runs **locally**, so merchant fragments never leave your machine, and the agent's reasoning runs on **Claude Haiku**. Needs Ollama running and an API key. If Ollama isn't available, it continues with rules-only categorization and never sends the fragments to the cloud instead.
+
+```bash
+uv run python -m ledgerhound.agent /tmp/holdout/alpha_seed42_holdout.csv "What did I spend the most on by category?" --mode routed
+```
+
 ### Use it from Claude Desktop or any MCP host
 
 Ledgerhound's tools are also available as an [MCP](https://modelcontextprotocol.io) server, the same registry over a standard protocol:
@@ -204,6 +210,7 @@ Written as if real data were involved.
 | Allowlisted merchant names, categories, amounts, dates, finding ids | Stays on device | **Sent** to the Anthropic API as tool results |
 | Your question | Stays on device | **Sent** |
 | Merchant name fragments of rule misses (letters only, deduplicated; only with `--llm-categorize`) | Stays on device | **Sent** (about 19 short strings per dataset); suspicious-text rows are never sent |
+| The same fragments in **routed** mode | Stays on device (categorized by the local model) | Not sent; the cloud model sees those rows only as "UNKNOWN MERCHANT" or their category |
 | Traces (`runs/`) | Local, no question/answer/description text | Local |
 | Uploads to the local API | In memory only, expire after 1 h idle, never written to disk or logged | Same |
 
@@ -256,6 +263,18 @@ Each task has required tools, arguments, facts, and forbidden behaviors. Every a
 
 Golden (scripted) trajectories for all 15 tasks run in CI on every push, at no cost. Full results: [`evals/results/agent/comparison.md`](evals/results/agent/comparison.md).
 
+### Routing by task (derived from the two evals above)
+
+A model qualifies for a task if it meets that task's quality bar (85% categorization accuracy, 95% agent pass rate). A qualifying local model is preferred; otherwise the cheapest qualifying cloud model. `uv run python evals/run_routing.py` derives the choice from the committed results, and a test fails if the runtime defaults disagree with it.
+
+| Mode | Categorization accuracy | Agent pass rate | Est. cost per run | Latency | Merchant fragments leave the machine |
+|---|---|---|---|---|---|
+| local | 89.3% | 67% | $0 | 27.1 s | no |
+| cloud | 94.7% | 100% | $0.0013 | 6.5 s | yes |
+| **routed** (local categorize + Haiku reasoning) | 89.3% | **100%** | $0.0008 | 19.1 s | **no** |
+
+Routing categorization locally saves only $0.0004 per dataset, so the reason to route is **privacy, not cost**: it buys "merchant fragments stay on the machine" for 5.3 points of accuracy and about 13 s. Reasoning stays in the cloud because the local model fails a third of agent tasks. Full report: [`evals/results/routing.md`](evals/results/routing.md).
+
 ## 8. Lessons learned
 
 1. **Evaluate the pipeline, not just the parts.** Spike detection scored 100% in isolation but fell to 0% recall on held-out merchants, because it relied on categorization. The fix was graceful degradation (fall back to an all-spending baseline and say so), and recall went back to 100%.
@@ -269,6 +288,7 @@ Golden (scripted) trajectories for all 15 tasks run in CI on every push, at no c
 9. **Over MCP, you don't own the loop, and tool outputs are your strongest prompt.** In Claude Desktop the tools worked, but the host's model added two numbers my own guardrail would have flagged, because that guardrail only runs inside my agent. And it kept telling users to "approve" drafts until I changed the tool's own result text: server-level instructions alone didn't change its behavior. Protections that must hold for any caller live in the tools: capabilities that don't exist, minimized outputs, and result text written for that surface.
 10. **Read the errors before trusting the number, and match the model to the task.** The categorization fallback scored 94.7%, but its top "mistakes" were wrong or debatable labels in my own answer key (a gas-station charge I had labeled groceries). And the same small local model that passed 67% of multi-step agent tasks scored 89% on a narrow, constrained classification task, which argues for routing by task (local for classification, cloud for reasoning) rather than choosing one model for everything.
 11. **An SDK is a contract, so generate it and test it.** Writing the SDK exposed a gap the raw API hid: the findings endpoint returned an untyped dict, so the spec couldn't say what a finding looks like. Typing that response first made the generated models useful. Hand-written ergonomics (typed errors, defaults, the human-gate argument) sit on top of generated types, and drift tests on both the spec and the models keep the API, the docs and the SDK in sync.
+12. **Run the numbers before you pitch the optimization.** I expected routing to be a cost story. The evals said categorization on Haiku costs $0.0014 per 1,000 transactions, so moving it local saves almost nothing and costs accuracy and latency. The honest case for routing is privacy: one more category of data never leaves the machine. Writing the routing rule down (quality bar, then local, then cheapest) and testing it against the eval results turned a hunch into a decision someone can argue with.
 
 ## 9. Roadmap
 
@@ -283,7 +303,7 @@ Golden (scripted) trajectories for all 15 tasks run in CI on every push, at no c
 - [x] Trajectory and prompt-injection evals, model comparison
 - [x] Local FastAPI service with OpenAPI spec
 - [x] LLM categorization fallback for unknown merchants, measured on the held-out set
-- [ ] Route by task: local model for categorization, cloud model for multi-step reasoning
+- [x] Route by task: local model for categorization, cloud model for multi-step reasoning
 - [ ] Harder agent eval tasks that separate model tiers
 - [x] Prompt caching for the fixed system prompt and tool definitions
 - [x] MCP server over the same tool registry
@@ -300,7 +320,7 @@ src/ledgerhound/
 mcp_server.py  MCP server over the same tools
 evals/        detection + agent eval runners, tasks, committed results
 sample_data/  synthetic CSVs and answer keys       docs/      OpenAPI spec
-tests/        166 tests                            scripts/   quickstart timer
+tests/        176 tests                            scripts/   quickstart timer
 examples/     SDK quickstart
 ```
 
