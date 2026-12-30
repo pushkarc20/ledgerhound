@@ -8,7 +8,7 @@
 
 | At a glance | |
 |---|---|
-| Interfaces | Local web app, Python package + CLI, local REST API (OpenAPI), typed Python SDK, MCP server for AI apps; agent in local (Ollama), cloud (Claude), or routed mode |
+| Interfaces | Local web app, Python package + CLI, local REST API (OpenAPI), typed Python and TypeScript SDKs, MCP server for AI apps; agent in local (Ollama), cloud (Claude), or routed mode |
 | Safety model | Read-only tools, no action capability, human approval gate, numbers computed by code, injection-resistant by design |
 | Quality | 198 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
 | Time to first API call | ~4 s from `git clone` on a warm machine (measured by `scripts/time_quickstart.sh`) |
@@ -99,6 +99,24 @@ Or run [`examples/sdk_quickstart.py`](examples/sdk_quickstart.py). If port 8000 
 - **Safe defaults.** It sends the required client header, refuses to talk to any server that isn't this machine, gives agent runs a longer timeout, and validates arguments before sending them.
 - **A human gate in the signature.** `decide_draft(...)` requires `confirmed_by_human=True`, so wiring an AI agent's output straight to approval is a visible, deliberate act.
 - **Lightweight.** Importing it doesn't load the agent, the model SDKs or the web server.
+
+### TypeScript SDK
+
+The same design in TypeScript (Node 18+, no runtime dependencies), with types generated from the same spec:
+
+```bash
+cd sdks/typescript && npm ci && npm run build
+node examples/quickstart.mjs        # prints the same output as the Python quickstart
+```
+
+```ts
+import { Ledgerhound } from "ledgerhound-client";
+const lh = new Ledgerhound();
+const ds = await lh.createSampleDataset({ seed: 42 });
+const increases = await lh.findings(ds.dataset_id, "price_increase");
+```
+
+**Both SDKs are tested against each other.** `uv run python conformance/run.py` starts a server and runs one scenario through each SDK: sample data, findings, a tool call, a draft, the human gate, and four error cases. It fails unless both transcripts are identical. See [`sdks/typescript/README.md`](sdks/typescript/README.md).
 
 ### Ask the agent
 
@@ -324,6 +342,7 @@ Routing categorization locally saves only $0.0004 per dataset, so the reason to 
 - [x] Prompt caching for the fixed system prompt and tool definitions
 - [x] MCP server over the same tool registry
 - [x] Typed Python SDK, generated from the OpenAPI spec
+- [x] TypeScript SDK from the same spec, with a cross-SDK conformance test
 - [x] Local web app with the approval gate as a real UI
 
 ## Repository layout
@@ -340,6 +359,8 @@ evals/        detection + agent eval runners, tasks, committed results
 sample_data/  synthetic CSVs and answer keys       docs/      OpenAPI spec, screenshot
 tests/        198 tests                            scripts/   quickstart timer
 examples/     SDK quickstart
+sdks/typescript/  TypeScript SDK (types generated from the spec)
+conformance/  one scenario run through both SDKs, transcripts must match
 ```
 
 ## License
