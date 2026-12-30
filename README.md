@@ -10,7 +10,7 @@
 |---|---|
 | Interfaces | Local web app, Python package + CLI, local REST API (OpenAPI), typed Python and TypeScript SDKs, MCP server for AI apps; agent in local (Ollama), cloud (Claude), or routed mode |
 | Safety model | Read-only tools, no action capability, human approval gate, numbers computed by code, injection-resistant by design |
-| Quality | 219 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
+| Quality | 221 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
 | Time to first API call | ~4 s from `git clone` on a warm machine (measured by `scripts/time_quickstart.sh`) |
 | Cost per agent question | ~$0.001 on Claude Haiku 5.5; $0 locally |
 
@@ -116,7 +116,7 @@ const ds = await lh.createSampleDataset({ seed: 42 });
 const increases = await lh.findings(ds.dataset_id, "price_increase");
 ```
 
-**One version, and no silent breaking changes.** The API spec and both SDKs share one version number (`uv run python scripts/version.py bump X.Y.Z` writes it everywhere). CI compares the spec with the last release and fails on a breaking change, such as a removed field or a new required parameter, unless the version signals it and [`CHANGELOG.md`](CHANGELOG.md) lists it under Breaking. The rules are in [`docs/versioning.md`](docs/versioning.md).
+**One version, and no silent breaking changes.** The API spec and both SDKs share one version number (`uv run python scripts/version.py bump X.Y.Z` writes it everywhere). CI compares the spec with the last release and fails on a breaking change, such as a removed field or a new required parameter, unless the version signals it and [`CHANGELOG.md`](CHANGELOG.md) lists it under Breaking. The rules are in [`docs/versioning.md`](docs/versioning.md). Pushing a tag like `v0.1.0` runs every check again, builds the Python wheel and the TypeScript package, and publishes them as a [GitHub Release](https://github.com/pushkarc20/ledgerhound/releases).
 
 **Both SDKs are tested against each other.** `uv run python conformance/run.py` starts a server and runs one scenario through each SDK: sample data, findings, a tool call, a draft, the human gate, and four error cases. It fails unless both transcripts are identical. See [`sdks/typescript/README.md`](sdks/typescript/README.md).
 
@@ -173,7 +173,7 @@ AI hosts can analyze and draft, but there is no approval step over MCP: drafts a
 ### Tests and evals
 
 ```bash
-uv run pytest -q                                   # 219 tests, no API key needed
+uv run pytest -q                                   # 221 tests, no API key needed
 uv run python evals/run_detection.py --seeds 20    # detector precision/recall
 uv run python evals/run_agent_evals.py             # agent evals with scripted "golden" runs (free)
 ```
@@ -325,6 +325,7 @@ Routing categorization locally saves only $0.0004 per dataset, so the reason to 
 12. **Run the numbers before you pitch the optimization.** I expected routing to be a cost story. The evals said categorization on Haiku costs $0.0014 per 1,000 transactions, so moving it local saves almost nothing and costs accuracy and latency. The honest case for routing is privacy: one more category of data never leaves the machine. Writing the routing rule down (quality bar, then local, then cheapest) and testing it against the eval results turned a hunch into a decision someone can argue with.
 13. **Unit tests don't look at the screen.** Every web test passed while the page showed the "load data" form and the loaded data at the same time: a CSS layout rule overrode the `hidden` attribute. Only a screenshot caught it. For anything a person sees, the last check is looking at it. The security side was the reverse: those properties are invisible on screen, so they're the ones worth pinning in tests (no HTML injection sinks, no inline scripts, no framing).
 14. **A check only covers what it checks.** The first time I used the web app with the local model, it answered "a draft is waiting for your review" without calling a single tool, and the policy check passed: it had no numbers to verify, and nothing looked for claims about drafts. Silence counted as success. The fix was a new check (an answer can't claim a draft the run never created, negations excluded) and a visible "no tools used" warning, plus a regression test built from the model's exact words.
+15. **Test the package, not just the repo.** Every TypeScript test passed while the npm package would have shipped broken: the generated types sat in a `.d.ts` file the compiler doesn't copy to the output, so the published types would have pointed at a missing file. I only noticed by opening the build output. Now CI and the release workflow build both packages, install them into empty folders, and call a live server with each, the way a stranger would.
 
 ## 9. Roadmap
 
@@ -346,6 +347,7 @@ Routing categorization locally saves only $0.0004 per dataset, so the reason to 
 - [x] Typed Python SDK, generated from the OpenAPI spec
 - [x] TypeScript SDK from the same spec, with a cross-SDK conformance test
 - [x] One version for API and SDKs, changelog, and a breaking-change check against the last release
+- [x] CI for both SDKs; tag-triggered releases with the Python wheel and TypeScript package
 - [x] Local web app with the approval gate as a real UI
 
 ## Repository layout
@@ -360,11 +362,11 @@ src/ledgerhound/
 mcp_server.py  MCP server over the same tools
 evals/        detection + agent eval runners, tasks, committed results
 sample_data/  synthetic CSVs and answer keys       docs/      OpenAPI spec, screenshot
-tests/        219 tests
+tests/        221 tests
 examples/     SDK quickstart
 sdks/typescript/  TypeScript SDK (types generated from the spec)
 conformance/  one scenario run through both SDKs, transcripts must match
-scripts/      version bump + check, API compatibility check, quickstart timer
+scripts/      version bump + check, API compatibility check, package smoke test, quickstart timer
 CHANGELOG.md  per-release changes (docs/versioning.md: the compatibility promise)
 ```
 

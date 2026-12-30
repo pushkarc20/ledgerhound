@@ -61,3 +61,32 @@ Before anything is removed:
 | `scripts/version.py check` | Version numbers disagree | `uv run pytest`, CI |
 
 The compatibility checker reads the spec, so it can't see behavior. A field that keeps its name and type but changes meaning (say, cents instead of dollars) passes it. That's what the conformance scenario, the tests, and code review are for.
+
+## Releasing
+
+1. Under `## [Unreleased]` in [`CHANGELOG.md`](../CHANGELOG.md), collect what changed, then move it into a new `## [X.Y.Z] - unreleased` section.
+2. If the version changes: `uv run python scripts/version.py bump X.Y.Z`.
+3. `uv run python scripts/version.py stamp` to date the section, then commit and push. Wait for CI to pass.
+4. Tag and push the tag:
+
+   ```bash
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
+   ```
+
+The [release workflow](../.github/workflows/release.yml) then:
+
+- checks that the tag, every version number, and a dated changelog section all agree;
+- runs the API compatibility check against the previous release;
+- runs both SDKs' tests and builds the Python wheel and sdist plus the TypeScript package;
+- runs the cross-SDK conformance test against a live server;
+- publishes a GitHub Release with those three files, using the changelog section as the notes.
+
+If any check fails, no release is made: fix it, delete the tag (`git push origin :vX.Y.Z` and `git tag -d vX.Y.Z`), and tag again.
+
+Nothing is pushed to PyPI or npm. To install from a release:
+
+```bash
+uv pip install https://github.com/pushkarc20/ledgerhound/releases/download/vX.Y.Z/ledgerhound-X.Y.Z-py3-none-any.whl
+npm install https://github.com/pushkarc20/ledgerhound/releases/download/vX.Y.Z/ledgerhound-client-X.Y.Z.tgz
+```

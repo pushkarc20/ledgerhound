@@ -1,0 +1,70 @@
+name: Release
+
+# Push a tag like v0.1.0 to build both packages and publish a GitHub Release.
+# Nothing is published to PyPI or npm: the release holds the files, and anyone can install from them.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to create the GitHub Release; nothing else
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v10.3.3
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install locked dependencies
+        run: |
+          uv sync --locked
+          npm ci --prefix sdks/typescript
+
+      - name: Tag, version, and changelog agree
+        run: uv run python scripts/version.py release-check "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+
+      - name: API compatibility with the previous release
+        run: |
+          PREV=$(git tag --list 'v*.*.*' --sort=-v:refname | grep -vx "$GITHUB_REF_NAME" | head -n 1)
+          if [ -n "$PREV" ]; then uv run python scripts/api_compat.py --against-tag "$PREV"; else echo "First release: nothing to compare against."; fi
+
+      - name: Tests
+        run: |
+          uv run pytest -q
+          npm test --prefix sdks/typescript
+
+      - name: Build packages
+        run: |
+          uv build --out-dir "$RUNNER_TEMP/dist"
+          cd sdks/typescript && npm pack --pack-destination "$RUNNER_TEMP/dist"
+
+      - name: Cross-SDK conformance against a live server
+        run: uv run python conformance/run.py
+
+      - name: Install the built packages fresh and use them
+        run: uv run python scripts/smoke_packages.py "$RUNNER_TEMP/dist"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: ${{ runner.temp }}/dist/
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Ledgerhound ${GITHUB_REF_NAME#v}" \
+            --notes-file "$RUNNER_TEMP/notes.md" --verify-tag

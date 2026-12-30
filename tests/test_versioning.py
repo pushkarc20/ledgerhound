@@ -136,3 +136,32 @@ def test_breaking_changes_must_be_listed_under_breaking():
     assert compat.changelog_marks_breaking(log, "0.2.0")
     assert not compat.changelog_marks_breaking(log, "0.1.0")
     assert not compat.changelog_marks_breaking(log, "0.3.0")
+
+
+# ---------- release helpers ----------
+
+def _with_changelog(monkeypatch, tmp_path, text):
+    p = tmp_path / "CHANGELOG.md"
+    p.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(version, "CHANGELOG", p)
+    return p
+
+
+def test_stamp_dates_the_current_section(monkeypatch, tmp_path):
+    v = version.source_version()
+    p = _with_changelog(monkeypatch, tmp_path, f"# Changelog\n\n## [Unreleased]\n\n## [{v}] - unreleased\n\n### Added\n- x\n")
+    version.stamp(today="2027-01-02")
+    assert f"## [{v}] - 2027-01-02" in p.read_text(encoding="utf-8")
+
+
+def test_release_check_prints_notes_only_when_everything_agrees(monkeypatch, tmp_path, capsys):
+    v = version.source_version()
+    _with_changelog(monkeypatch, tmp_path, f"## [{v}] - unreleased\n\n### Added\n- Thing.\n")
+    assert version.release_check(f"v{v}") == 1
+    assert "isn't dated" in capsys.readouterr().err
+
+    _with_changelog(monkeypatch, tmp_path, f"## [{v}] - 2027-01-02\n\n### Added\n- Thing.\n\n## [0.0.1] - 2026-01-01\n- old\n")
+    assert version.release_check("v9.9.9") == 1
+    assert "doesn't match" in capsys.readouterr().err
+    assert version.release_check(f"v{v}") == 0
+    assert capsys.readouterr().out.strip() == "### Added\n- Thing."  # this release's notes, not older ones
