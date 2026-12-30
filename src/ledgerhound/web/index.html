@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ledgerhound</title>
+  <link rel="icon" href="/ui/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/ui/style.css">
+  <script src="/ui/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">Ledgerhound</div>
+    <div class="promises">
+      <span>Synthetic data only</span>
+      <span>Runs on this machine</span>
+      <span>Never sends, pays, or buys</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="data" class="card">
+      <h2>1. Load transactions</h2>
+      <div class="row" id="loader">
+        <div class="col">
+          <h3>Synthetic sample</h3>
+          <label>Seed <input id="seed" type="number" value="42" min="0" max="1000000"></label>
+          <label class="check"><input id="holdout" type="checkbox"> Use merchants the rules have never seen</label>
+          <button id="load-sample" class="primary">Load sample</button>
+        </div>
+        <div class="col">
+          <h3>Your own synthetic CSV</h3>
+          <p class="hint">Alpha or beta layout, up to 2 MB. Parsed in memory on this machine; never written to disk.</p>
+          <input id="csv-file" type="file" accept=".csv,text/csv">
+          <button id="upload">Upload</button>
+        </div>
+      </div>
+      <div id="loaded" hidden>
+        <p id="dataset-summary"></p>
+        <button id="forget" class="quiet">Forget this data</button>
+      </div>
+      <p id="data-error" class="error" role="alert" hidden></p>
+    </section>
+
+    <div id="workspace" hidden>
+      <section id="spending" class="card">
+        <h2>2. Where the money went</h2>
+        <p class="hint">Totals computed by code from every transaction, not by a model.</p>
+        <div id="bars"></div>
+      </section>
+
+      <section id="findings" class="card">
+        <h2>3. Findings</h2>
+        <div id="filters" class="filters" role="tablist"></div>
+        <div id="finding-list"></div>
+      </section>
+
+      <section id="ask" class="card">
+        <h2>4. Ask the agent</h2>
+        <textarea id="question" rows="2" maxlength="2000" placeholder="e.g. Netflix charged me twice. Draft a dispute."></textarea>
+        <div class="row tight">
+          <label>Model
+            <select id="mode">
+              <option value="local">Local (Ollama): nothing leaves this machine</option>
+              <option value="cloud">Cloud (Claude Haiku): minimized data sent to Anthropic</option>
+            </select>
+          </label>
+          <button id="ask-btn" class="primary">Ask</button>
+          <span id="ask-status" class="hint" aria-live="polite"></span>
+        </div>
+        <p id="mode-notice" class="notice"></p>
+        <p id="ask-error" class="error" role="alert" hidden></p>
+        <div id="answer" hidden>
+          <div id="policy" class="badge"></div>
+          <p id="no-tools" class="notice" hidden></p>
+          <div id="answer-text" class="answer"></div>
+          <p id="answer-meta" class="meta"></p>
+        </div>
+      </section>
+
+      <section id="drafts" class="card">
+        <h2>5. Drafts waiting for you</h2>
+        <p class="hint">The agent can only draft. Approving marks a draft ready for <em>you</em> to copy and send yourself. Ledgerhound never sends anything.</p>
+        <div id="draft-list"><p class="empty">No drafts yet. Ask the agent to draft a cancellation or dispute.</p></div>
+      </section>
+    </div>
+  </main>
+
+  <footer>Analysis only, not financial advice. <a href="/docs">API docs</a></footer>
+</body>
+</html>

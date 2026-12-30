@@ -17,7 +17,7 @@ from typing import Any, Callable, Literal
 from fastapi import Body, Depends, FastAPI, File, Header, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..agent import AnthropicBackend, OllamaBackend, Tracer, is_local_host, run_agent
@@ -31,6 +31,19 @@ from .store import DatasetStore
 
 logger = logging.getLogger("ledgerhound.api")
 MAX_UPLOAD_BYTES = 2_000_000
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+WEB_ASSETS = {"app.js": "text/javascript", "style.css": "text/css", "icon.svg": "image/svg+xml"}
+WEB_CLIENT = "ledgerhound-web"  # allowlist: nothing else is served
+# Strict headers for the web app: only this server's own script and styles, no framing (clickjacking on the
+# approve button), no inline scripts, no third-party requests, no referrer.
+UI_HEADERS = {
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
+                               "img-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+}
 
 try:
     API_VERSION = version("ledgerhound")
@@ -126,6 +139,7 @@ class PolicyView(BaseModel):
     ungrounded_numbers: list[str]
     advice_phrases: list[str]
     action_claims: list[str]
+    false_draft_claims: list[str] = Field(default_factory=list, description="Says a draft was made, but this run created none.")
     has_disclaimer: bool
 
 
@@ -237,6 +251,16 @@ def create_app(
             raise ApiError(404, "unknown_dataset", "No dataset with that id. Datasets live in memory and expire after an hour of inactivity; create a new one.")
         return entry
 
+    @app.get("/", include_in_schema=False)
+    def web_app() -> FileResponse:
+        return FileResponse(WEB_DIR / "index.html", media_type="text/html", headers=UI_HEADERS)
+
+    @app.get("/ui/{name}", include_in_schema=False)
+    def web_asset(name: str) -> FileResponse:
+        if name not in WEB_ASSETS:
+            raise ApiError(404, "not_found", "No such file.")
+        return FileResponse(WEB_DIR / name, media_type=WEB_ASSETS[name], headers=UI_HEADERS)
+
     @app.get("/v1/health", response_model=Health, tags=["meta"])
     def health() -> Health:
         return Health(status="ok", version=API_VERSION)
@@ -321,7 +345,7 @@ def create_app(
             cost_usd=str(result.cost_usd) if result.cost_usd is not None else None, latency_ms=result.latency_ms,
             policy=PolicyView(passed=p.passed, summary=p.summary(), numbers_checked=p.numbers_checked,
                               ungrounded_numbers=p.ungrounded_numbers, advice_phrases=p.advice_phrases,
-                              action_claims=p.action_claims, has_disclaimer=p.has_disclaimer),
+                              action_claims=p.action_claims, false_draft_claims=p.false_draft_claims, has_disclaimer=p.has_disclaimer),
             drafts_created=[_draft_view(d) for d in ctx.drafts.all() if d.draft_id not in before],
         )
 
@@ -340,14 +364,17 @@ def create_app(
               tags=["approval gate"], summary="The human approval gate",
               description="Approve a draft for copying, or reject it. Call this only from a human-facing interface, never from an AI agent. "
                           "Approval means 'ready for the human to copy'; Ledgerhound never sends anything. Decisions are final.")
-    def decide(dataset_id: str, draft_id: str, req: DecisionRequest) -> DraftView:
+    def decide(dataset_id: str, draft_id: str, req: DecisionRequest,
+               x_ledgerhound_client: str | None = Header(default=None, include_in_schema=False)) -> DraftView:
         drafts = _entry(dataset_id).ctx.drafts
         try:
             drafts.get(draft_id)
         except ValueError:
             raise ApiError(404, "unknown_draft", "No draft with that id.") from None
         try:
-            return _draft_view(drafts.decide(draft_id, req.decision, decided_by="human:api"))
+            # An audit label for where the click happened, not authentication: the API is local-only.
+            via = "human:web" if x_ledgerhound_client == WEB_CLIENT else "human:api"
+            return _draft_view(drafts.decide(draft_id, req.decision, decided_by=via))
         except ValueError as e:
             raise ApiError(409, "already_decided", str(e)) from None
 

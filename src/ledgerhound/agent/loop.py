@@ -105,11 +105,13 @@ def run_agent(ctx: AnalysisContext, question: str, backend: Any, max_steps: int 
 
     result.cost_usd = total_cost
     result.latency_ms = round((perf_counter() - started) * 1000)
-    result.policy = check_answer(result.answer, evidence, question)
+    drafts_made = sum(1 for c in result.tool_calls if c["tool"] == "draft_message" and c["ok"])
+    result.policy = check_answer(result.answer, evidence, question, drafts_created=drafts_made)
     tracer.event(
         "policy_check", passed=result.policy.passed, numbers_checked=result.policy.numbers_checked,
         ungrounded_count=len(result.policy.ungrounded_numbers), advice_flags=len(result.policy.advice_phrases),
         action_claims=len(result.policy.action_claims), has_disclaimer=result.policy.has_disclaimer,
+        false_draft_claims=len(result.policy.false_draft_claims),
     )
     tracer.event(
         "run_end", stop_reason=result.stop_reason, steps=result.steps, tool_calls=len(result.tool_calls),

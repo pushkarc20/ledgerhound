@@ -1502,6 +1502,14 @@
             "type": "array",
             "title": "Action Claims"
           },
+          "false_draft_claims": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "False Draft Claims",
+            "description": "Says a draft was made, but this run created none."
+          },
           "has_disclaimer": {
             "type": "boolean",
             "title": "Has Disclaimer"

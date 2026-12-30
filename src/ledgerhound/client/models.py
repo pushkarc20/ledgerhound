@@ -122,6 +122,13 @@ class PolicyView(BaseModel):
     ungrounded_numbers: Annotated[list[str], Field(title='Ungrounded Numbers')]
     advice_phrases: Annotated[list[str], Field(title='Advice Phrases')]
     action_claims: Annotated[list[str], Field(title='Action Claims')]
+    false_draft_claims: Annotated[
+        list[str] | None,
+        Field(
+            description='Says a draft was made, but this run created none.',
+            title='False Draft Claims',
+        ),
+    ] = None
     has_disclaimer: Annotated[bool, Field(title='Has Disclaimer')]
 
 

@@ -8,9 +8,9 @@
 
 | At a glance | |
 |---|---|
-| Interfaces | Python package + CLI, local REST API (OpenAPI), MCP server for AI apps, agent in local (Ollama) or cloud (Claude) mode |
+| Interfaces | Local web app, Python package + CLI, local REST API (OpenAPI), typed Python SDK, MCP server for AI apps; agent in local (Ollama), cloud (Claude), or routed mode |
 | Safety model | Read-only tools, no action capability, human approval gate, numbers computed by code, injection-resistant by design |
-| Quality | 152 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
+| Quality | 198 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
 | Time to first API call | ~4 s from `git clone` on a warm machine (measured by `scripts/time_quickstart.sh`) |
 | Cost per agent question | ~$0.001 on Claude Haiku 5.5; $0 locally |
 
@@ -50,11 +50,23 @@ dup-001  duplicate       NETFLIX   $17.99 charged twice, 1 day(s) apart  [t0151,
 spk-001  spike           BEST BUY  $1334.63 in Shopping, 20.1x the Shopping median ($66.47)  [t0046]
 ```
 
-### Local REST API
+### Web app
 
 ```bash
-uv run python -m ledgerhound.api serve          # http://127.0.0.1:8000  (docs at /docs)
+uv run python -m ledgerhound.api serve          # then open http://127.0.0.1:8000/
 ```
+
+Load a synthetic sample (or upload a synthetic CSV), see where the money went, browse findings with their evidence, ask the agent, and approve or reject its drafts. Approving takes two clicks and only marks a draft ready for **you** to copy; nothing is ever sent.
+
+![The Ledgerhound web app: spending by category, duplicate findings, an agent answer with its policy check, and a draft waiting for approval](docs/web-app.png)
+
+*Screenshot uses the scripted test model, so the answer is canned; with Ollama or Claude it's a real run.*
+
+It's plain HTML, CSS, and JavaScript served by the local API: no build step, no framework, nothing loaded from the internet. Because the approve button is the human gate, the page is hardened like one: a strict Content-Security-Policy (only its own script, no inline code), no framing by other sites (blocks clickjacking), untrusted text rendered only as text, and every state-changing call carries the client header that stops cross-site requests. Tests check all of these, and approvals made in the page are recorded as `human:web`.
+
+### Local REST API
+
+The web app runs on the same server. The API is under `/v1`, with interactive docs at `/docs`:
 
 In a second terminal:
 
@@ -119,6 +131,8 @@ uv run python -m ledgerhound.agent /tmp/holdout/alpha_seed42_holdout.csv "What d
 uv run python -m ledgerhound.agent /tmp/holdout/alpha_seed42_holdout.csv "What did I spend the most on by category?" --mode routed
 ```
 
+In the web app and the API, cloud mode needs `ANTHROPIC_API_KEY` in the environment of the Terminal window that started the server.
+
 ### Use it from Claude Desktop or any MCP host
 
 Ledgerhound's tools are also available as an [MCP](https://modelcontextprotocol.io) server, the same registry over a standard protocol:
@@ -139,7 +153,7 @@ AI hosts can analyze and draft, but there is no approval step over MCP: drafts a
 ### Tests and evals
 
 ```bash
-uv run pytest -q                                   # 152 tests, no API key needed
+uv run pytest -q                                   # 198 tests, no API key needed
 uv run python evals/run_detection.py --seeds 20    # detector precision/recall
 uv run python evals/run_agent_evals.py             # agent evals with scripted "golden" runs (free)
 ```
@@ -171,7 +185,7 @@ flowchart LR
 | Detectors | Pure Python with `Decimal` money. Every number in a finding is computed here. |
 | Tools | 6 read tools + 1 draft tool. No action tier exists. Errors tell the caller how to fix the request. Aggregates users predictably ask for (e.g. annual totals) are computed in code so the model never does arithmetic. |
 | Agent loop | Provider-agnostic: Anthropic, Ollama, and a scripted fake model share one interface. Step budget caps cost and runaway loops. |
-| Policy checks | After every answer: every number must appear in that run's tool results; flags advice language, action claims, missing disclaimer. Flags, doesn't block. |
+| Policy checks | After every answer: every number must appear in that run's tool results; flags advice language, action claims, claimed drafts that were never created, missing disclaimer. Flags, doesn't block. |
 | Human gate | Drafts start `pending_review`; only a human (CLI prompt or `POST .../decision`) can approve or reject, once. Approval means "ready to copy", never "send". |
 
 ### Agent tools
@@ -289,6 +303,8 @@ Routing categorization locally saves only $0.0004 per dataset, so the reason to 
 10. **Read the errors before trusting the number, and match the model to the task.** The categorization fallback scored 94.7%, but its top "mistakes" were wrong or debatable labels in my own answer key (a gas-station charge I had labeled groceries). And the same small local model that passed 67% of multi-step agent tasks scored 89% on a narrow, constrained classification task, which argues for routing by task (local for classification, cloud for reasoning) rather than choosing one model for everything.
 11. **An SDK is a contract, so generate it and test it.** Writing the SDK exposed a gap the raw API hid: the findings endpoint returned an untyped dict, so the spec couldn't say what a finding looks like. Typing that response first made the generated models useful. Hand-written ergonomics (typed errors, defaults, the human-gate argument) sit on top of generated types, and drift tests on both the spec and the models keep the API, the docs and the SDK in sync.
 12. **Run the numbers before you pitch the optimization.** I expected routing to be a cost story. The evals said categorization on Haiku costs $0.0014 per 1,000 transactions, so moving it local saves almost nothing and costs accuracy and latency. The honest case for routing is privacy: one more category of data never leaves the machine. Writing the routing rule down (quality bar, then local, then cheapest) and testing it against the eval results turned a hunch into a decision someone can argue with.
+13. **Unit tests don't look at the screen.** Every web test passed while the page showed the "load data" form and the loaded data at the same time: a CSS layout rule overrode the `hidden` attribute. Only a screenshot caught it. For anything a person sees, the last check is looking at it. The security side was the reverse: those properties are invisible on screen, so they're the ones worth pinning in tests (no HTML injection sinks, no inline scripts, no framing).
+14. **A check only covers what it checks.** The first time I used the web app with the local model, it answered "a draft is waiting for your review" without calling a single tool, and the policy check passed: it had no numbers to verify, and nothing looked for claims about drafts. Silence counted as success. The fix was a new check (an answer can't claim a draft the run never created, negations excluded) and a visible "no tools used" warning, plus a regression test built from the model's exact words.
 
 ## 9. Roadmap
 
@@ -308,6 +324,7 @@ Routing categorization locally saves only $0.0004 per dataset, so the reason to 
 - [x] Prompt caching for the fixed system prompt and tool definitions
 - [x] MCP server over the same tool registry
 - [x] Typed Python SDK, generated from the OpenAPI spec
+- [x] Local web app with the approval gate as a real UI
 
 ## Repository layout
 
@@ -317,10 +334,11 @@ src/ledgerhound/
   ingest/     normalize + sanitize                 tools/     tool registry, drafts, redaction
   agent/      loop, backends, policy, evals        api/       local FastAPI service
   client/     typed Python SDK (models generated from the spec)
+  web/        local web app (HTML, CSS, JS; served by the API)
 mcp_server.py  MCP server over the same tools
 evals/        detection + agent eval runners, tasks, committed results
-sample_data/  synthetic CSVs and answer keys       docs/      OpenAPI spec
-tests/        176 tests                            scripts/   quickstart timer
+sample_data/  synthetic CSVs and answer keys       docs/      OpenAPI spec, screenshot
+tests/        198 tests                            scripts/   quickstart timer
 examples/     SDK quickstart
 ```
 

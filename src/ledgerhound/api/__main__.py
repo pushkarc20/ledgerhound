@@ -30,7 +30,7 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit("Ledgerhound's API only listens on this machine (127.0.0.1 or localhost). It is not designed to be exposed to a network.")
     import uvicorn
 
-    print(f"Ledgerhound API: http://{args.host}:{args.port}   interactive docs: http://{args.host}:{args.port}/docs   (local only, Ctrl+C to stop)")
+    print(f"Ledgerhound web app: http://{args.host}:{args.port}/   API docs: http://{args.host}:{args.port}/docs   (local only, Ctrl+C to stop)")
     uvicorn.run(create_app(), host=args.host, port=args.port, log_level="info")
 
 
