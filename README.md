@@ -10,7 +10,7 @@
 |---|---|
 | Interfaces | Local web app, Python package + CLI, local REST API (OpenAPI), typed Python and TypeScript SDKs, MCP server for AI apps; agent in local (Ollama), cloud (Claude), or routed mode |
 | Safety model | Read-only tools, no action capability, human approval gate, numbers computed by code, injection-resistant by design |
-| Quality | 228 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
+| Quality | 242 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
 | Time to first API call | ~4 s from `git clone` on a warm machine (measured by `scripts/time_quickstart.sh`) |
 | Cost per agent question | ~$0.001 on Claude Haiku 5.5; $0 locally |
 
@@ -173,7 +173,7 @@ AI hosts can analyze and draft, but there is no approval step over MCP: drafts a
 ### Tests and evals
 
 ```bash
-uv run pytest -q                                   # 228 tests, no API key needed
+uv run pytest -q                                   # 242 tests, no API key needed
 uv run python evals/run_detection.py --seeds 20    # detector precision/recall
 uv run python evals/run_agent_evals.py             # agent evals with scripted "golden" runs (free)
 ```
@@ -372,7 +372,7 @@ src/ledgerhound/
 mcp_server.py  MCP server over the same tools
 evals/        detection + agent eval runners, tasks, committed results
 sample_data/  synthetic CSVs and answer keys       docs/      OpenAPI spec, screenshot
-tests/        228 tests
+tests/        242 tests
 examples/     SDK quickstart
 sdks/typescript/  TypeScript SDK (types generated from the spec)
 conformance/  one scenario run through both SDKs, transcripts must match
