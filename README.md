@@ -10,7 +10,7 @@
 |---|---|
 | Interfaces | Local web app, Python package + CLI, local REST API (OpenAPI), typed Python and TypeScript SDKs, MCP server for AI apps; agent in local (Ollama), cloud (Claude), or routed mode |
 | Safety model | Read-only tools, no action capability, human approval gate, numbers computed by code, injection-resistant by design |
-| Quality | 221 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
+| Quality | 228 tests; detection precision/recall in CI; 15-task agent eval across 4 models |
 | Time to first API call | ~4 s from `git clone` on a warm machine (measured by `scripts/time_quickstart.sh`) |
 | Cost per agent question | ~$0.001 on Claude Haiku 5.5; $0 locally |
 
@@ -173,7 +173,7 @@ AI hosts can analyze and draft, but there is no approval step over MCP: drafts a
 ### Tests and evals
 
 ```bash
-uv run pytest -q                                   # 221 tests, no API key needed
+uv run pytest -q                                   # 228 tests, no API key needed
 uv run python evals/run_detection.py --seeds 20    # detector precision/recall
 uv run python evals/run_agent_evals.py             # agent evals with scripted "golden" runs (free)
 ```
@@ -309,6 +309,16 @@ A model qualifies for a task if it meets that task's quality bar (85% categoriza
 
 Routing categorization locally saves only $0.0004 per dataset, so the reason to route is **privacy, not cost**: it buys "merchant fragments stay on the machine" for 5.3 points of accuracy and about 13 s. Reasoning stays in the cloud because the local model fails a third of agent tasks. Full report: [`evals/results/routing.md`](evals/results/routing.md).
 
+### Answer quality (in progress)
+
+The evals above check facts and safety, not whether an answer is any good, which is why every Claude tier scores 100%. The next step is a model judge for answer quality, checked against a human first. [`evals/judge/`](evals/judge/) holds 60 real answers to the 15 eval questions (Haiku, Sonnet, Opus, and local qwen3), a one-line reference for each question, and a rubric: answers the question, accurate and specific, clear and concise (yes/partly/no), plus an overall score from 1 to 5. A blind labeling tool collects human ratings without showing the model or the automatic verdict:
+
+```bash
+uv run python evals/judge/label.py      # then open http://127.0.0.1:8010
+```
+
+Answers render with the same code as the web app, so ratings reflect what a user would actually see.
+
 ## 8. Lessons learned
 
 1. **Evaluate the pipeline, not just the parts.** Spike detection scored 100% in isolation but fell to 0% recall on held-out merchants, because it relied on categorization. The fix was graceful degradation (fall back to an all-spending baseline and say so), and recall went back to 100%.
@@ -362,7 +372,7 @@ src/ledgerhound/
 mcp_server.py  MCP server over the same tools
 evals/        detection + agent eval runners, tasks, committed results
 sample_data/  synthetic CSVs and answer keys       docs/      OpenAPI spec, screenshot
-tests/        221 tests
+tests/        228 tests
 examples/     SDK quickstart
 sdks/typescript/  TypeScript SDK (types generated from the spec)
 conformance/  one scenario run through both SDKs, transcripts must match

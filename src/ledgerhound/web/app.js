@@ -173,20 +173,6 @@ function askAbout(f) {
 
 // ---------- 4. ask ----------
 
-function renderAnswer(text) {
-  // Minimal, safe markdown: paragraphs, "- " and "1. " lists, **bold**. Everything else stays literal text.
-  const inline = (line) => line.split(/(\*\*[^*]+\*\*)/g).filter(Boolean)
-    .map((part) => part.startsWith("**") && part.endsWith("**") ? el("strong", {}, part.slice(2, -2)) : part);
-  const out = [];
-  for (const block of text.trim().split(/\n\s*\n/)) {
-    const lines = block.split("\n");
-    if (lines.every((l) => /^\s*[-*] /.test(l))) out.push(el("ul", {}, lines.map((l) => el("li", {}, inline(l.replace(/^\s*[-*] /, ""))))));
-    else if (lines.every((l) => /^\s*\d+\. /.test(l))) out.push(el("ol", {}, lines.map((l) => el("li", {}, inline(l.replace(/^\s*\d+\. /, ""))))));
-    else out.push(el("p", {}, lines.flatMap((l, i) => (i ? [el("br"), ...inline(l)] : inline(l)))));
-  }
-  return out;
-}
-
 async function ask() {
   const question = $("question").value.trim();
   if (!question) return;
@@ -205,7 +191,7 @@ async function ask() {
     const noTools = r.tool_calls.length === 0;
     $("no-tools").textContent = noTools ? "The model answered without looking at your data (no tools used). Treat this answer as unverified." : "";
     show($("no-tools"), noTools);
-    $("answer-text").replaceChildren(...renderAnswer(r.answer));
+    $("answer-text").replaceChildren(...renderMarkdown(r.answer));
     const cost = r.cost_usd === null ? "n/a" : `$${Number(r.cost_usd).toFixed(5)}`;
     $("answer-meta").textContent = `${r.model} (${r.mode}) · ${r.steps} step${r.steps === 1 ? "" : "s"} · tools: ${r.tool_calls.map((c) => c.tool).join(", ") || "none"} · ` +
                                    `est. cost ${cost} · ${(r.latency_ms / 1000).toFixed(1)} s`;

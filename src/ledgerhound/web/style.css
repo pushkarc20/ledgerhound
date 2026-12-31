@@ -55,6 +55,11 @@ button:disabled { opacity: 0.55; cursor: wait; }
 .badge.pass { color: var(--pass); background: var(--pass-bg); }
 .badge.fail { color: var(--fail); background: var(--fail-bg); }
 .answer p { margin: 8px 0; }
+.md-heading { font-weight: 600; }
+.md-table { border-collapse: collapse; margin: 8px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.md-table th, .md-table td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+.md-table th { background: var(--bg); }
+code { font-family: ui-monospace, Menlo, monospace; font-size: 0.92em; background: var(--bg); padding: 1px 4px; border-radius: 4px; }
 .draft-body { white-space: pre-wrap; font: 13.5px/1.5 ui-monospace, Menlo, monospace; background: var(--bg); border-radius: 6px; padding: 10px 12px; margin: 8px 0; }
 .draft.approved_for_copy .kind { color: var(--pass); }
 .draft.rejected { opacity: 0.6; }

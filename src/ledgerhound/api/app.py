@@ -32,7 +32,7 @@ from .store import DatasetStore
 logger = logging.getLogger("ledgerhound.api")
 MAX_UPLOAD_BYTES = 2_000_000
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
-WEB_ASSETS = {"app.js": "text/javascript", "style.css": "text/css", "icon.svg": "image/svg+xml"}
+WEB_ASSETS = {"app.js": "text/javascript", "markdown.js": "text/javascript", "style.css": "text/css", "icon.svg": "image/svg+xml"}
 WEB_CLIENT = "ledgerhound-web"  # allowlist: nothing else is served
 # Strict headers for the web app: only this server's own script and styles, no framing (clickjacking on the
 # approve button), no inline scripts, no third-party requests, no referrer.

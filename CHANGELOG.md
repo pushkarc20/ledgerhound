@@ -6,6 +6,15 @@ Sections per release: `Breaking`, `Added`, `Changed`, `Deprecated`, `Removed`, `
 
 ## [Unreleased]
 
+### Added
+
+- Answer-quality calibration set: 60 real agent answers (Haiku, Sonnet, Opus, local qwen3) to the 15 eval questions, with a one-line reference per question and a shared rubric (`evals/judge/`).
+- Blind labeling tool (`uv run python evals/judge/label.py`): rate answers without seeing the model or the automatic verdict; ratings saved to `evals/judge/human_labels.jsonl`.
+
+### Changed
+
+- The web app renders tables, numbered lists, headings, and inline code in agent answers (shared safe renderer, `src/ledgerhound/web/markdown.js`, also used by the labeling tool).
+
 ## [0.1.0] - 2026-12-30
 
 First release.

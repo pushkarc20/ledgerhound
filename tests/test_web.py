@@ -21,7 +21,7 @@ def client():
 
 
 def test_page_and_assets_are_served_with_strict_headers(client):
-    for path in ("/", "/ui/app.js", "/ui/style.css", "/ui/icon.svg"):
+    for path in ("/", "/ui/app.js", "/ui/markdown.js", "/ui/style.css", "/ui/icon.svg"):
         r = client.get(path)
         assert r.status_code == 200, path
         csp = r.headers["content-security-policy"]
@@ -40,8 +40,9 @@ def test_the_web_app_is_not_part_of_the_api_contract(client):
     assert all(p.startswith("/v1/") for p in paths)
 
 
-def test_untrusted_text_is_never_parsed_as_html():
-    js = (WEB / "app.js").read_text(encoding="utf-8")
+@pytest.mark.parametrize("script", ["app.js", "markdown.js"])
+def test_untrusted_text_is_never_parsed_as_html(script):
+    js = (WEB / script).read_text(encoding="utf-8")
     for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
         assert sink not in js, sink
 
@@ -51,7 +52,7 @@ def test_no_inline_scripts_and_nothing_loaded_from_the_internet():
     scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", html, flags=re.S)
     assert scripts and all(body.strip() == "" for body in scripts)  # src only; CSP would block inline anyway
     assert not re.search(r"\son[a-z]+\s*=", html)  # no inline event handlers (onclick=...)
-    for name in ("index.html", "app.js", "style.css"):
+    for name in ("index.html", "app.js", "markdown.js", "style.css"):
         assert not re.search(r"https?://", (WEB / name).read_text(encoding="utf-8")), name
 
 
